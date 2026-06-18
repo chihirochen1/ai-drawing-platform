@@ -1,0 +1,19 @@
+import request from './index'
+
+// 用户登录
+export const login = (data) => request.post('/auth/login', data)
+
+// 用户注册
+export const register = (data) => request.post('/auth/register', data)
+
+// 刷新令牌（使用refreshToken获取新的accessToken）
+export const refreshToken = (data) => request.post('/auth/refresh', data)
+
+// 获取当前用户信息
+export const getUserInfo = () => request.get('/auth/userinfo')
+
+// 修改密码
+export const changePassword = (data) => request.put('/auth/password', data)
+
+// 退出登录（将当前 token 加入服务端黑名单）
+export const logout = () => request.post('/auth/logout')

@@ -1,0 +1,241 @@
+// ===== AI绘图平台 - 全局样式 =====
+@use './variables' as *;
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html, body {
+  height: 100%;
+  font-family: $font-family;
+  font-size: $font-size-md;
+  color: $text-primary;
+  background-color: $bg-color;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  line-height: 1.5;
+}
+
+#app {
+  height: 100%;
+}
+
+a {
+  text-decoration: none;
+  color: $primary-color;
+}
+
+img {
+  max-width: 100%;
+  display: block;
+}
+
+// ===== 滚动条样式 =====
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #d0d4de;
+  border-radius: 3px;
+
+  &:hover {
+    background: #b0b4c0;
+  }
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+// ===== Element Plus 全局样式覆盖 =====
+
+// 按钮
+.el-button {
+  font-weight: 500;
+  letter-spacing: 0.2px;
+  transition: all $transition-normal;
+
+  &.el-button--primary {
+    background: linear-gradient(135deg, $primary-color, $accent-color);
+    border: none;
+    box-shadow: 0 2px 8px rgba(67, 97, 238, 0.2);
+
+    &:hover {
+      box-shadow: 0 4px 16px rgba(67, 97, 238, 0.35);
+      transform: translateY(-1px);
+    }
+
+    &:active {
+      transform: translateY(0);
+      box-shadow: 0 1px 4px rgba(67, 97, 238, 0.2);
+    }
+
+    &.is-loading {
+      transform: none;
+    }
+  }
+
+  &.is-round {
+    border-radius: 24px;
+  }
+}
+
+// 卡片
+.el-card {
+  border-radius: $border-radius-lg;
+  border: 1px solid $border-light;
+  box-shadow: $shadow-card;
+  transition: box-shadow $transition-normal, transform $transition-normal;
+  overflow: hidden;
+
+  &:hover {
+    box-shadow: $shadow-md;
+  }
+
+  .el-card__header {
+    border-bottom: 1px solid $border-lighter;
+    padding: $spacing-md $spacing-lg;
+  }
+
+  .el-card__body {
+    padding: $spacing-lg;
+  }
+}
+
+// 输入框
+.el-input__wrapper {
+  border-radius: $border-radius-md;
+  transition: all $transition-fast;
+  box-shadow: none;
+  border: 1px solid $border-color;
+
+  &:hover {
+    border-color: $primary-light;
+  }
+
+  &.is-focus {
+    border-color: $primary-color;
+    box-shadow: 0 0 0 2px rgba(67, 97, 238, 0.1) !important;
+  }
+}
+
+.el-textarea__inner {
+  border-radius: $border-radius-md;
+  border-color: $border-color;
+  transition: all $transition-fast;
+
+  &:hover {
+    border-color: $primary-light;
+  }
+
+  &:focus {
+    border-color: $primary-color;
+    box-shadow: 0 0 0 2px rgba(67, 97, 238, 0.1);
+  }
+}
+
+// 标签
+.el-tag {
+  border-radius: $border-radius-sm;
+  font-weight: 500;
+}
+
+// 对话框
+.el-dialog {
+  border-radius: $border-radius-xl;
+  overflow: hidden;
+
+  .el-dialog__header {
+    padding: $spacing-lg $spacing-lg 0;
+    margin: 0;
+
+    .el-dialog__title {
+      font-weight: 600;
+      font-size: $font-size-xl;
+    }
+  }
+
+  .el-dialog__body {
+    padding: $spacing-lg;
+  }
+
+  .el-dialog__footer {
+    padding: 0 $spacing-lg $spacing-lg;
+  }
+}
+
+// 消息框
+.el-message-box {
+  border-radius: $border-radius-lg;
+}
+
+// 下拉菜单
+.el-dropdown-menu {
+  border-radius: $border-radius-md;
+}
+
+// 分页
+.el-pagination .el-pager li.is-active {
+  background: $primary-color;
+}
+
+// Tabs
+.el-tabs__active-bar {
+  background: linear-gradient(90deg, $primary-color, $accent-color);
+}
+
+.el-tabs__item:hover {
+  color: $primary-color;
+}
+
+.el-tabs__item.is-active {
+  color: $primary-color;
+  font-weight: 600;
+}
+
+// 单选框
+.el-radio-button__inner:hover {
+  color: $primary-color;
+}
+
+// 滑块
+.el-slider__bar {
+  background: linear-gradient(90deg, $primary-color, $accent-color);
+}
+
+.el-slider__button {
+  border-color: $primary-color;
+}
+
+// 加载
+.el-loading-spinner .circular circle {
+  stroke: $primary-color;
+}
+
+// ===== 页面通用 =====
+.page-container {
+  padding: $spacing-lg;
+  height: 100%;
+  overflow-y: auto;
+}
+
+.page-header {
+  margin-bottom: $spacing-lg;
+
+  h2 {
+    font-size: $font-size-2xl;
+    font-weight: 700;
+    color: $text-primary;
+    margin-bottom: 4px;
+    letter-spacing: -0.3px;
+  }
+
+  .page-desc {
+    font-size: $font-size-sm;
+    color: $text-secondary;
+  }
+}

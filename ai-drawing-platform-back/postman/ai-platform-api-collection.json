@@ -1,0 +1,273 @@
+{
+  "info": {
+    "name": "AI绘图平台 API 测试集合",
+    "description": "SpringBoot3重构版全接口测试用例（22个端点）\n端口: 8080\n所有接口100%兼容原Express后端响应格式",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "token",
+      "value": ""
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "认证接口 /api/auth",
+      "item": [
+        {
+          "name": "POST /login - 登录",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('状态码200', () => pm.response.to.have.status(200));",
+                  "const json = pm.response.json();",
+                  "pm.test('code=200', () => pm.expect(json.code).to.eql(200));",
+                  "pm.test('返回token', () => pm.expect(json.data.token).to.exist);",
+                  "pm.test('返回user', () => pm.expect(json.data.user.id).to.exist);",
+                  "pm.collectionVariables.set('token', json.data.token);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": { "raw": "{{baseUrl}}/api/auth/login", "host": ["{{baseUrl}}"], "path": ["api", "auth", "login"] },
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"username\": \"admin\", \"password\": \"admin123\"}"
+            }
+          }
+        },
+        {
+          "name": "POST /register - 注册",
+          "request": {
+            "method": "POST",
+            "url": { "raw": "{{baseUrl}}/api/auth/register", "host": ["{{baseUrl}}"], "path": ["api", "auth", "register"] },
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"username\": \"test_user\", \"password\": \"test123456\", \"nickname\": \"测试用户\"}"
+            }
+          }
+        },
+        {
+          "name": "GET /userinfo - 获取当前用户",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/api/auth/userinfo", "host": ["{{baseUrl}}"], "path": ["api", "auth", "userinfo"] }
+          }
+        },
+        {
+          "name": "PUT /password - 修改密码",
+          "request": {
+            "method": "PUT",
+            "url": { "raw": "{{baseUrl}}/api/auth/password", "host": ["{{baseUrl}}"], "path": ["api", "auth", "password"] },
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"oldPassword\": \"admin123\", \"newPassword\": \"newPass123\"}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "作品接口 /api/works",
+      "item": [
+        {
+          "name": "GET /works - 作品列表（分页+搜索）",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/works?page=1&pageSize=12&keyword=&sort=latest&style=&userId=",
+              "host": ["{{baseUrl}}"], "path": ["api", "works"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "pageSize", "value": "12" },
+                { "key": "keyword", "value": "" },
+                { "key": "sort", "value": "latest" },
+                { "key": "style", "value": "" },
+                { "key": "userId", "value": "" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET /works/:id - 作品详情",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/api/works/w001", "host": ["{{baseUrl}}"], "path": ["api", "works", "w001"] }
+          }
+        },
+        {
+          "name": "POST /works - 创建作品",
+          "request": {
+            "method": "POST",
+            "url": { "raw": "{{baseUrl}}/api/works", "host": ["{{baseUrl}}"], "path": ["api", "works"] },
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\": \"测试作品\", \"imageUrl\": \"https://picsum.photos/512/512\", \"prompt\": \"a test image\", \"style\": \"插画\", \"width\": 512, \"height\": 512, \"status\": \"draft\"}"
+            }
+          }
+        },
+        {
+          "name": "PUT /works/:id - 更新作品",
+          "request": {
+            "method": "PUT",
+            "url": { "raw": "{{baseUrl}}/api/works/REPLACE_WITH_ID", "host": ["{{baseUrl}}"], "path": ["api", "works", "REPLACE_WITH_ID"] },
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"title\": \"更新后的标题\"}" }
+          }
+        },
+        {
+          "name": "DELETE /works/:id - 删除作品",
+          "request": {
+            "method": "DELETE",
+            "url": { "raw": "{{baseUrl}}/api/works/REPLACE_WITH_ID", "host": ["{{baseUrl}}"], "path": ["api", "works", "REPLACE_WITH_ID"] }
+          }
+        },
+        {
+          "name": "POST /works/batch-delete - 批量删除",
+          "request": {
+            "method": "POST",
+            "url": { "raw": "{{baseUrl}}/api/works/batch-delete", "host": ["{{baseUrl}}"], "path": ["api", "works", "batch-delete"] },
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"ids\": [\"id1\", \"id2\"]}" }
+          }
+        },
+        {
+          "name": "PUT /works/:id/publish - 发布作品",
+          "request": {
+            "method": "PUT",
+            "url": { "raw": "{{baseUrl}}/api/works/REPLACE_WITH_ID/publish", "host": ["{{baseUrl}}"], "path": ["api", "works", "REPLACE_WITH_ID", "publish"] }
+          }
+        },
+        {
+          "name": "PUT /works/:id/unpublish - 取消发布",
+          "request": {
+            "method": "PUT",
+            "url": { "raw": "{{baseUrl}}/api/works/REPLACE_WITH_ID/unpublish", "host": ["{{baseUrl}}"], "path": ["api", "works", "REPLACE_WITH_ID", "unpublish"] }
+          }
+        },
+        {
+          "name": "POST /works/:id/like - 点赞/取消点赞",
+          "request": {
+            "method": "POST",
+            "url": { "raw": "{{baseUrl}}/api/works/w001/like", "host": ["{{baseUrl}}"], "path": ["api", "works", "w001", "like"] }
+          }
+        },
+        {
+          "name": "POST /works/generate - AI生成图片",
+          "request": {
+            "method": "POST",
+            "url": { "raw": "{{baseUrl}}/api/works/generate", "host": ["{{baseUrl}}"], "path": ["api", "works", "generate"] },
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"prompt\": \"a beautiful sunset over the ocean, photorealistic\", \"negativePrompt\": \"blurry, low quality\", \"width\": 512, \"height\": 512, \"model\": \"gpt-image-2\"}"
+            }
+          }
+        },
+        {
+          "name": "GET /works/task/:taskId - 查询生成任务状态",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/api/works/task/REPLACE_WITH_TASK_ID", "host": ["{{baseUrl}}"], "path": ["api", "works", "task", "REPLACE_WITH_TASK_ID"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "用户接口 /api/user",
+      "item": [
+        {
+          "name": "PUT /user/profile - 更新个人资料",
+          "request": {
+            "method": "PUT",
+            "url": { "raw": "{{baseUrl}}/api/user/profile", "host": ["{{baseUrl}}"], "path": ["api", "user", "profile"] },
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"nickname\": \"新昵称\"}" }
+          }
+        },
+        {
+          "name": "GET /user/stats - 用户统计数据",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/api/user/stats", "host": ["{{baseUrl}}"], "path": ["api", "user", "stats"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "设置接口 /api/settings",
+      "item": [
+        {
+          "name": "GET /settings - 获取AI设置",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/api/settings", "host": ["{{baseUrl}}"], "path": ["api", "settings"] }
+          }
+        },
+        {
+          "name": "PUT /settings - 保存AI设置",
+          "request": {
+            "method": "PUT",
+            "url": { "raw": "{{baseUrl}}/api/settings", "host": ["{{baseUrl}}"], "path": ["api", "settings"] },
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"apiUrl\": \"https://qweapi.com/v1\", \"apiKey\": \"REPLACE_WITH_YOUR_API_KEY\", \"defaultWidth\": 512, \"defaultHeight\": 512, \"defaultModel\": \"gpt-image-2\"}"
+            }
+          }
+        },
+        {
+          "name": "POST /settings/templates - 添加模板",
+          "request": {
+            "method": "POST",
+            "url": { "raw": "{{baseUrl}}/api/settings/templates", "host": ["{{baseUrl}}"], "path": ["api", "settings", "templates"] },
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\": \"测试模板\", \"prompt\": \"a test template prompt\", \"negativePrompt\": \"ugly, blurry\", \"style\": \"科幻\"}"
+            }
+          }
+        },
+        {
+          "name": "PUT /settings/templates/:id - 更新模板",
+          "request": {
+            "method": "PUT",
+            "url": { "raw": "{{baseUrl}}/api/settings/templates/REPLACE_WITH_ID", "host": ["{{baseUrl}}"], "path": ["api", "settings", "templates", "REPLACE_WITH_ID"] },
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"name\": \"更新后的模板名\"}" }
+          }
+        },
+        {
+          "name": "DELETE /settings/templates/:id - 删除模板",
+          "request": {
+            "method": "DELETE",
+            "url": { "raw": "{{baseUrl}}/api/settings/templates/REPLACE_WITH_ID", "host": ["{{baseUrl}}"], "path": ["api", "settings", "templates", "REPLACE_WITH_ID"] }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,112 @@
+package com.aiplatform.controller;
+
+import com.aiplatform.annotation.NoAuth;
+import com.aiplatform.annotation.RateLimit;
+import com.aiplatform.common.Result;
+import com.aiplatform.dto.LoginRequest;
+import com.aiplatform.dto.PasswordChangeRequest;
+import com.aiplatform.dto.RegisterRequest;
+import com.aiplatform.security.AuthInterceptor;
+import com.aiplatform.service.AuthService;
+import jakarta.validation.Valid;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.Map;
+
+/**
+ * 认证接口控制器
+ * 路由前缀: /api/auth
+ * 与原Express routes/auth.js 路由完全对齐
+ *
+ * 端点对应关系:
+ * - POST /api/auth/login      → login()
+ * - POST /api/auth/register   → register()
+ * - GET  /api/auth/userinfo   → getUserInfo()
+ * - PUT  /api/auth/password   → changePassword()
+ * - POST /api/auth/logout     → logout()           (新增)
+ * - POST /api/auth/refresh    → refreshToken()     (新增)
+ */
+@RestController
+@RequestMapping("/api/auth")
+public class AuthController {
+
+    @Autowired
+    private AuthService authService;
+
+    /**
+     * 用户登录
+     * 原Express: POST /api/auth/login
+     * 响应格式: { code: 200, message: "登录成功", data: { token, user } }
+     */
+    @NoAuth
+    @RateLimit(key = "login", limit = 10, window = 60, type = RateLimit.LimitType.IP, message = "登录频率过高，请稍后再试")
+    @PostMapping("/login")
+    public Result<Map<String, Object>> login(@Valid @RequestBody LoginRequest request) {
+        Map<String, Object> data = authService.login(request);
+        return Result.ok("登录成功", data);
+    }
+
+    /**
+     * 用户注册
+     * 原Express: POST /api/auth/register
+     * 响应格式: { code: 200, message: "注册成功", data: { token, user } }
+     */
+    @NoAuth
+    @RateLimit(key = "register", limit = 5, window = 60, type = RateLimit.LimitType.IP, message = "注册频率过高，请稍后再试")
+    @PostMapping("/register")
+    public Result<Map<String, Object>> register(@Valid @RequestBody RegisterRequest request) {
+        Map<String, Object> data = authService.register(request);
+        return Result.ok("注册成功", data);
+    }
+
+    /**
+     * 获取当前用户信息
+     * 原Express: GET /api/auth/userinfo
+     * 响应格式: { code: 200, data: { id, username, nickname, avatar, ... } }
+     */
+    @GetMapping("/userinfo")
+    public Result<Map<String, Object>> getUserInfo() {
+        String userId = AuthInterceptor.getCurrentUserId();
+        Map<String, Object> data = authService.getUserInfo(userId);
+        return Result.ok(data);
+    }
+
+    /**
+     * 修改密码
+     * 原Express: PUT /api/auth/password
+     * 响应格式: { code: 200, message: "密码修改成功" }
+     */
+    @RateLimit(key = "change-password", limit = 3, window = 60, type = RateLimit.LimitType.USER)
+    @PutMapping("/password")
+    public Result<Void> changePassword(@Valid @RequestBody PasswordChangeRequest request) {
+        String userId = AuthInterceptor.getCurrentUserId();
+        authService.changePassword(userId, request);
+        return Result.ok("密码修改成功");
+    }
+
+    /**
+     * 用户登出（新增）
+     * 将当前Token加入Redis黑名单
+     * 原Express无此端点（Token无过期机制）
+     */
+    @PostMapping("/logout")
+    public Result<Void> logout() {
+        String token = AuthInterceptor.getCurrentToken();
+        authService.logout(token);
+        return Result.ok("已退出登录");
+    }
+
+    /**
+     * 刷新Token（新增）
+     * 使用RefreshToken换取新的AccessToken
+     * 前端无需重新登录即可续期
+     */
+    @NoAuth
+    @PostMapping("/refresh")
+    public Result<Map<String, Object>> refreshToken(@RequestBody Map<String, String> body) {
+        String refreshToken = body.get("refreshToken");
+        Map<String, Object> data = authService.refreshToken(refreshToken);
+        return Result.ok(data);
+    }
+}
