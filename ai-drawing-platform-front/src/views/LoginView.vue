@@ -8,7 +8,7 @@
       <div class="login-card-inner">
         <!-- Logo / 头部 -->
         <div class="login-header">
-          <h1>Welcome</h1>
+          <h1>Welcome !</h1>
           <p>请登录以继续使用 AI Drawing</p>
         </div>
 
@@ -579,16 +579,18 @@ onUnmounted(() => {
 .login-form {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 4px; // 由 .form-field 的 padding-top 提供主要间距，避免叠加导致过大
 }
 
 .form-field {
   position: relative;
+  // 顶部预留浮动标签空间，输入框整体下移，避免聚焦时标签被遮挡
+  padding-top: 20px;
 
   label {
     position: absolute;
     left: 14px;
-    top: 50%;
+    top: calc(20px + 25px); // 20px 顶部留白 + 50px 输入框高度的一半
     transform: translateY(-50%);
     font-size: $font-size-md;
     color: $text-placeholder;
@@ -599,7 +601,7 @@ onUnmounted(() => {
   }
 
   &.active label {
-    top: 0;
+    top: 20px; // 正好压在输入框上边框（顶部留白 20px 处），形成缺口效果
     transform: translateY(-50%);
     font-size: $font-size-xs;
     color: $primary-color;
@@ -643,7 +645,7 @@ onUnmounted(() => {
 .toggle-password {
   position: absolute;
   right: 12px;
-  top: 50%;
+  top: calc(20px + 25px); // 与输入框垂直中心对齐（20px 顶部留白 + 输入框高度一半）
   transform: translateY(-50%);
   background: none;
   border: none;
@@ -677,7 +679,7 @@ onUnmounted(() => {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-top: -4px;
+  padding-top: 20px; // 与输入框浮动标签留白对齐，统一垂直节奏（gap 4px + 20px = 24px）
 }
 
 .remember-me {
@@ -742,6 +744,7 @@ onUnmounted(() => {
 .login-button {
   width: 100%;
   height: 48px;
+  margin-top: 20px; // 与上方元素统一 24px 间距（gap 4px + 20px）
   border: none;
   border-radius: 12px;
   background: linear-gradient(135deg, $primary-color, $accent-color);
