@@ -6,8 +6,11 @@ export const login = (data) => request.post('/auth/login', data)
 // 用户注册（邮箱即账号，需邮箱验证码）
 export const register = (data) => request.post('/auth/register', data)
 
-// 发送邮箱验证码（注册与重置密码共用）
-export const sendRegisterCode = (email) => request.post('/auth/send-code', { email })
+// 获取滑块拼图挑战
+export const getSliderCaptcha = () => request.get('/auth/captcha/slider')
+
+// 发送邮箱验证码（注册与重置密码共用，需带滑块校验结果）
+export const sendRegisterCode = (data) => request.post('/auth/send-code', data)
 
 // 凭邮箱验证码重置密码
 export const resetPassword = (data) => request.post('/auth/reset-password', data)

@@ -277,6 +277,9 @@
       </template>
     </el-dialog>
 
+    <!-- 滑块安全验证 -->
+    <SliderCaptcha v-model:visible="sliderVisible" @success="onSliderSuccess" />
+
     <!-- 底部版权 -->
     <div class="login-footer">
       <span>AI Drawing Platform © 2026</span>
@@ -289,6 +292,7 @@ import { ref, reactive, onMounted, onUnmounted, nextTick, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useUserStore } from '@/stores/user'
 import { sendRegisterCode, resetPassword } from '@/api/auth'
+import SliderCaptcha from '@/components/SliderCaptcha.vue'
 import { ElMessage } from 'element-plus'
 import { View, Hide } from '@element-plus/icons-vue'
 
@@ -315,6 +319,10 @@ const registerFocus = reactive({ email: false, code: false, nickname: false, pas
 const sendingCode = ref(false)
 const codeCountdown = ref(0)
 let codeTimer = null
+
+// 滑块验证：发送验证码前必须通过
+const sliderVisible = ref(false)
+let pendingSend = null   // 滑块通过后要执行的发送函数
 
 // ===== 密码可见性 =====
 const showLoginPassword = ref(false)
@@ -434,28 +442,41 @@ const validateRegisterForm = () => {
 }
 
 // 发送注册验证码
-const handleSendCode = async () => {
+const handleSendCode = () => {
   const email = registerForm.email.trim()
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     ElMessage.warning('请先填写正确的邮箱')
     return
   }
-  sendingCode.value = true
-  try {
-    await sendRegisterCode(email)
-    ElMessage.success('验证码已发送，请查收邮件')
-    codeCountdown.value = 60
-    codeTimer = setInterval(() => {
-      codeCountdown.value--
-      if (codeCountdown.value <= 0) {
-        clearInterval(codeTimer)
-        codeTimer = null
-      }
-    }, 1000)
-  } catch {
-    // 错误已在拦截器中处理
-  } finally {
-    sendingCode.value = false
+  pendingSend = async (captcha) => {
+    sendingCode.value = true
+    try {
+      await sendRegisterCode({ email, ...captcha })
+      ElMessage.success('验证码已发送，请查收邮件')
+      codeCountdown.value = 60
+      codeTimer = setInterval(() => {
+        codeCountdown.value--
+        if (codeCountdown.value <= 0) {
+          clearInterval(codeTimer)
+          codeTimer = null
+        }
+      }, 1000)
+    } catch {
+      // 错误已在拦截器中处理
+    } finally {
+      sendingCode.value = false
+    }
+  }
+  sliderVisible.value = true
+}
+
+// 滑块验证通过 → 执行待发送的验证码请求
+const onSliderSuccess = (captcha) => {
+  sliderVisible.value = false
+  if (pendingSend) {
+    const fn = pendingSend
+    pendingSend = null
+    fn(captcha)
   }
 }
 
@@ -502,29 +523,32 @@ const handleRegister = async () => {
 }
 
 // ===== 忘记密码（演示逻辑） =====
-const handleSendForgotCode = async () => {
+const handleSendForgotCode = () => {
   const email = forgotForm.email.trim()
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     ElMessage.warning('请先填写正确的邮箱')
     return
   }
-  forgotSending.value = true
-  try {
-    await sendRegisterCode(email)
-    ElMessage.success('验证码已发送，请查收邮件')
-    forgotCountdown.value = 60
-    forgotTimer = setInterval(() => {
-      forgotCountdown.value--
-      if (forgotCountdown.value <= 0) {
-        clearInterval(forgotTimer)
-        forgotTimer = null
-      }
-    }, 1000)
-  } catch {
-    // 错误已在拦截器中处理
-  } finally {
-    forgotSending.value = false
+  pendingSend = async (captcha) => {
+    forgotSending.value = true
+    try {
+      await sendRegisterCode({ email, ...captcha })
+      ElMessage.success('验证码已发送，请查收邮件')
+      forgotCountdown.value = 60
+      forgotTimer = setInterval(() => {
+        forgotCountdown.value--
+        if (forgotCountdown.value <= 0) {
+          clearInterval(forgotTimer)
+          forgotTimer = null
+        }
+      }, 1000)
+    } catch {
+      // 错误已在拦截器中处理
+    } finally {
+      forgotSending.value = false
+    }
   }
+  sliderVisible.value = true
 }
 
 const handleForgot = async () => {

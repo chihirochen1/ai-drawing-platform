@@ -7,9 +7,11 @@ import com.aiplatform.dto.LoginRequest;
 import com.aiplatform.dto.PasswordChangeRequest;
 import com.aiplatform.dto.RegisterRequest;
 import com.aiplatform.dto.ResetPasswordRequest;
+import com.aiplatform.dto.SendCodeRequest;
 import com.aiplatform.security.AuthInterceptor;
 import com.aiplatform.service.AuthService;
 import com.aiplatform.service.EmailCodeService;
+import com.aiplatform.service.SliderCaptchaService;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
@@ -39,6 +41,9 @@ public class AuthController {
     @Autowired
     private EmailCodeService emailCodeService;
 
+    @Autowired
+    private SliderCaptchaService sliderCaptchaService;
+
     /**
      * 用户登录
      * 原Express: POST /api/auth/login
@@ -53,14 +58,25 @@ public class AuthController {
     }
 
     /**
-     * 发送注册邮箱验证码
+     * 生成滑块拼图挑战
+     */
+    @NoAuth
+    @GetMapping("/captcha/slider")
+    public Result<Map<String, Object>> sliderCaptcha() {
+        return Result.ok(sliderCaptchaService.generate());
+    }
+
+    /**
+     * 发送邮箱验证码（须先通过滑块验证）
      */
     @NoAuth
     @RateLimit(key = "send-code", limit = 10, window = 60, type = RateLimit.LimitType.IP,
                message = "验证码发送过于频繁")
     @PostMapping("/send-code")
-    public Result<Void> sendCode(@RequestBody Map<String, String> body) {
-        emailCodeService.sendCode(body.get("email"));
+    public Result<Void> sendCode(@Valid @RequestBody SendCodeRequest request) {
+        // 先校验滑块（内部一次性消费 token）
+        sliderCaptchaService.verify(request.getCaptchaToken(), request.getTrail());
+        emailCodeService.sendCode(request.getEmail());
         return Result.ok("验证码已发送");
     }
 
