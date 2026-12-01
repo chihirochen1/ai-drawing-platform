@@ -88,7 +88,8 @@ const handleCommand = (command) => {
     ElMessageBox.confirm('确定要退出登录吗？', '提示', {
       confirmButtonText: '确定',
       cancelButtonText: '取消',
-      type: 'warning'
+      type: 'warning',
+      customClass: 'center-message-box'
     }).then(async () => {
       await userStore.logout()
       router.push('/login')

@@ -239,3 +239,39 @@ img {
     color: $text-secondary;
   }
 }
+
+// ===== 居中提示框（退出登录确认等） =====
+// MessageBox 通过 teleport 挂到 body，scoped 样式穿透不到，故放全局
+.center-message-box {
+  .el-message-box__header {
+    text-align: center;
+    padding-left: 20px;
+  }
+
+  .el-message-box__title {
+    text-align: center;
+  }
+
+  .el-message-box__headerbtn {
+    top: 12px;
+  }
+
+  .el-message-box__content {
+    text-align: center;
+  }
+
+  .el-message-box__container {
+    justify-content: center;
+  }
+
+  .el-message-box__message {
+    text-align: center;
+  }
+
+  .el-message-box__btns {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    padding-right: 20px;
+  }
+}
