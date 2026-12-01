@@ -257,6 +257,7 @@ const handleLogout = () => {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
     type: 'warning',
+    width: '320px',
     customClass: 'center-message-box'
   }).then(async () => {
     await userStore.logout()
