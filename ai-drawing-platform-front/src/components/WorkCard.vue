@@ -78,15 +78,16 @@ const handleLike = () => emit('like', props.work)
 
 .work-card {
   background: $bg-white;
-  border-radius: $border-radius-lg;
-  border: 1px solid $border-light;
+  border-radius: 14px;
   overflow: hidden;
   cursor: pointer;
-  transition: border-color $transition-fast;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
   break-inside: avoid;
 
   &:hover {
-    border-color: #D6D2C9;
+    transform: translateY(-6px);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.1);
 
     .card-overlay {
       opacity: 1;
@@ -97,25 +98,24 @@ const handleLike = () => emit('like', props.work)
 .card-image {
   position: relative;
   width: 100%;
-  min-height: 120px;
   overflow: hidden;
-  background: #F4F2EC;
+  background: linear-gradient(135deg, #f0f2f7, #e8eaf0);
 
   img {
     width: 100%;
     display: block;
-    transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+    transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
   }
 
   &:hover img {
-    transform: scale(1.04);
+    transform: scale(1.08);
   }
 }
 
 .card-overlay {
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, transparent 40%, rgba(20, 24, 28, 0.45) 100%);
+  background: linear-gradient(180deg, rgba(0,0,0,0.05) 0%, rgba(0,0,0,0.35) 60%);
   display: flex;
   align-items: flex-end;
   justify-content: flex-end;

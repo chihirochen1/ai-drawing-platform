@@ -322,12 +322,12 @@ const handleDeleteTemplate = async (id) => {
 }
 
 .setting-card {
-  border-radius: $border-radius-lg;
+  border-radius: 14px;
 
   :deep(.el-card__header) {
-    padding: 13px 20px;
-    background: #FBFAF7;
-    border-bottom: 1px solid $border-light;
+    padding: 14px 20px;
+    background: #f8faff;
+    border-bottom: 1px solid $border-lighter;
   }
 
   .card-header {
@@ -378,14 +378,15 @@ const handleDeleteTemplate = async (id) => {
   align-items: center;
   justify-content: space-between;
   padding: 14px 16px;
-  background: #FBFAF7;
-  border-radius: $border-radius-md;
-  transition: background-color $transition-fast, border-color $transition-fast;
-  border: 1px solid $border-light;
+  background: #f8faff;
+  border-radius: 12px;
+  transition: all 0.25s;
+  border: 1px solid transparent;
 
   &:hover {
-    background: #F7F5EF;
-    border-color: $border-color;
+    background: #eef1ff;
+    border-color: rgba(67, 97, 238, 0.1);
+    transform: translateX(4px);
   }
 }
 

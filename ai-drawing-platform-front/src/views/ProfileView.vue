@@ -317,29 +317,27 @@ onMounted(() => {
 .card-header {
   text-align: center;
   padding: 28px 24px 24px;
-  // 奶油米白底：色卡第二色，比深色渐变更耐看
-  background: $brand-cream;
-  border-bottom: 1px solid rgba(20, 24, 28, 0.06);
+  background: linear-gradient(180deg, #4361ee 0%, #6366f1 100%);
 
   .avatar-upload {
     cursor: pointer;
     display: inline-block;
 
     .el-avatar {
-      border: 2px solid #FFFFFF;
-      box-shadow: 0 1px 3px rgba(20, 24, 28, 0.12);
-      transition: opacity 0.15s;
+      border: 3px solid rgba(255, 255, 255, 0.9);
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+      transition: transform 0.2s;
 
       &:hover {
-        opacity: 0.9;
+        transform: scale(1.05);
       }
     }
   }
 
   .user-name {
-    font-size: $font-size-lg;
-    font-weight: 600;
-    color: $text-primary;
+    font-size: $font-size-xl;
+    font-weight: 700;
+    color: #fff;
     margin: 12px 0 6px;
   }
 
@@ -386,12 +384,12 @@ onMounted(() => {
 }
 
 .stats-card {
-  border-radius: $border-radius-lg;
+  border-radius: 14px;
 
   :deep(.el-card__header) {
-    padding: 13px 20px;
-    background: #FBFAF7;
-    border-bottom: 1px solid $border-light;
+    padding: 14px 20px;
+    background: #f8faff;
+    border-bottom: 1px solid $border-lighter;
 
     h3 { font-size: 16px; margin: 0; font-weight: 600; }
   }
@@ -404,26 +402,27 @@ onMounted(() => {
   text-align: center;
 
   .stat-item {
-    padding: 14px 12px;
-    background: #FBFAF7;
-    border: 1px solid $border-light;
-    border-radius: $border-radius-md;
-    transition: border-color $transition-fast;
+    padding: 16px 12px;
+    background: #f8faff;
+    border-radius: 12px;
+    transition: transform 0.2s;
 
-    &:hover { border-color: $border-color; }
+    &:hover { transform: translateY(-2px); }
 
     .stat-value {
       display: block;
-      font-size: 24px;
-      font-weight: 600;
-      color: $text-primary;
-      font-variant-numeric: tabular-nums;
+      font-size: 28px;
+      font-weight: 700;
+      background: linear-gradient(135deg, #4361ee, #6366f1);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
     }
 
     .stat-label {
       font-size: 12px;
       color: $text-secondary;
-      margin-top: 2px;
+      margin-top: 4px;
     }
   }
 }

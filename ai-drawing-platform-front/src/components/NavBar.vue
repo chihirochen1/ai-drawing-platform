@@ -9,8 +9,8 @@
             <circle cx="14" cy="14" r="3" fill="white" opacity="0.9"/>
             <defs>
               <linearGradient id="logo-grad" x1="0" y1="0" x2="28" y2="28">
-                <stop stop-color="#1387C0"/>
-                <stop offset="1" stop-color="#1387C0"/>
+                <stop stop-color="#409eff"/>
+                <stop offset="1" stop-color="#6366f1"/>
               </linearGradient>
             </defs>
           </svg>
@@ -110,8 +110,10 @@ const handleCommand = (command) => {
   left: 0;
   right: 0;
   height: $navbar-height;
-  background: #FFFFFF;
-  border-bottom: 1px solid $border-color;
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(16px) saturate(180%);
+  -webkit-backdrop-filter: blur(16px) saturate(180%);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.06);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -136,10 +138,13 @@ const handleCommand = (command) => {
     }
 
     .logo-text {
-      font-size: 17px;
-      font-weight: 600;
-      color: $text-primary;
-      letter-spacing: -0.2px;
+      font-size: 18px;
+      font-weight: 700;
+      background: linear-gradient(135deg, #409eff, #6366f1);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      letter-spacing: -0.3px;
     }
   }
 }
@@ -182,7 +187,9 @@ const handleCommand = (command) => {
   }
 
   .user-avatar {
-    border: 1px solid $border-color;
+    border: 2px solid transparent;
+    background: linear-gradient(white, white) padding-box,
+                linear-gradient(135deg, #409eff, #6366f1) border-box;
     flex-shrink: 0;
   }
 

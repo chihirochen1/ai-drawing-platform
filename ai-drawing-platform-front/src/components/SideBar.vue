@@ -106,12 +106,13 @@ const activeMenu = computed(() => {
   left: 0;
   width: $sidebar-width;
   height: calc(100vh - #{$navbar-height});
-  background: $sidebar-bg;
+  background: #ffffff;
   z-index: 999;
-  transition: width 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  border-right: 1px solid $border-light;
 
   &.collapsed {
     width: 68px;
@@ -127,14 +128,15 @@ const activeMenu = computed(() => {
   }
 }
 
+// 导航区
 .sidebar-nav {
   flex: 1;
   overflow-y: auto;
   overflow-x: hidden;
-  padding: 10px 0;
+  padding: 12px 0;
 
   &::-webkit-scrollbar { width: 3px; }
-  &::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.12); border-radius: 2px; }
+  &::-webkit-scrollbar-thumb { background: #d0d4de; border-radius: 2px; }
 }
 
 .sidebar-menu {
@@ -142,32 +144,60 @@ const activeMenu = computed(() => {
   background: transparent;
 
   :deep(.el-menu-item) {
-    margin: 1px 8px;
-    border-radius: $border-radius-md;
-    height: 40px;
-    line-height: 40px;
-    color: $sidebar-text;
+    margin: 2px 10px;
+    border-radius: 10px;
+    height: 44px;
+    line-height: 44px;
+    color: $text-secondary;
     font-size: 14px;
-    transition: background-color 0.15s, color 0.15s;
+    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    position: relative;
+    overflow: hidden;
 
-    &:hover {
-      color: #FFFFFF;
-      background: rgba(255, 255, 255, 0.06) !important;
+    &::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, $primary-color, #6366f1);
+      opacity: 0;
+      transition: opacity 0.25s;
+      border-radius: 10px;
     }
 
-    &.is-active {
-      color: #FFFFFF !important;
-      background: rgba(19, 135, 192, 0.22) !important;
-      box-shadow: inset 2px 0 0 $brand-sky;
+    &:hover {
+      color: $primary-color;
+      background: $primary-bg !important;
 
-      .menu-label {
-        font-weight: 500;
+      > .el-icon {
+        transform: scale(1.1);
       }
     }
 
+    &.is-active {
+      color: #fff !important;
+      background: transparent !important;
+
+      &::before {
+        opacity: 1;
+      }
+
+      > .el-icon {
+        color: #fff;
+      }
+
+      .menu-label {
+        position: relative;
+        z-index: 1;
+        font-weight: 600;
+      }
+    }
+
+    // 直接子元素 el-icon（默认插槽，折叠模式下显示）
     > .el-icon {
+      position: relative;
+      z-index: 1;
       flex-shrink: 0;
-      color: inherit;
+      transition: transform 0.25s;
     }
   }
 }
@@ -176,6 +206,8 @@ const activeMenu = computed(() => {
   display: flex;
   align-items: center;
   gap: 10px;
+  position: relative;
+  z-index: 1;
   width: 100%;
 }
 
@@ -185,22 +217,30 @@ const activeMenu = computed(() => {
   padding: 0 4px;
   height: 18px;
   line-height: 18px;
-  border-radius: 3px;
-  background: rgba(244, 82, 13, 0.18) !important;
-  border-color: transparent !important;
-  color: #FF8A5B !important;
+  border-radius: 4px;
+  animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.6; }
 }
 
 .menu-divider {
-  padding: 14px 18px 6px;
+  padding: 16px 20px 8px;
   font-size: 11px;
-  color: rgba(255, 255, 255, 0.32);
-  letter-spacing: 0.8px;
+  color: $text-placeholder;
+  letter-spacing: 1px;
+  text-transform: uppercase;
   user-select: none;
-  transition: padding 0.22s;
+  transition: padding 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+
+  span {
+    transition: opacity 0.2s;
+  }
 
   &.collapsed {
-    padding: 10px 14px 4px;
+    padding: 12px 16px 6px;
 
     span {
       display: block;
@@ -211,21 +251,23 @@ const activeMenu = computed(() => {
   }
 }
 
+// 底部区域
 .sidebar-footer {
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-top: 1px solid $border-light;
 }
 
 .collapse-btn {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 12px 18px;
+  padding: 12px 20px;
   cursor: pointer;
-  color: rgba(255, 255, 255, 0.5);
-  transition: color 0.15s, background-color 0.15s;
+  color: $text-secondary;
+  transition: all 0.25s;
   user-select: none;
 
   .collapse-icon {
+    transition: transform 0.3s;
     flex-shrink: 0;
   }
 
@@ -235,15 +277,23 @@ const activeMenu = computed(() => {
   }
 
   &:hover {
-    color: #FFFFFF;
-    background: rgba(255, 255, 255, 0.06);
+    color: $primary-color;
+    background: $primary-bg;
+
+    .collapse-icon {
+      transform: scale(1.15);
+    }
+  }
+
+  &:active {
+    transform: scale(0.97);
   }
 }
 
 .sidebar-version {
-  padding: 4px 18px 12px;
+  padding: 4px 20px 12px;
   font-size: 11px;
-  color: rgba(255, 255, 255, 0.2);
+  color: rgba(255, 255, 255, 0.12);
   user-select: none;
 }
 </style>
