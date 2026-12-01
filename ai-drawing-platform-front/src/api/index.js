@@ -42,7 +42,9 @@ request.interceptors.response.use(
   (response) => {
     const res = response.data
     if (res.code !== 200) {
-      ElMessage.error(res.message || '请求失败')
+      if (!response.config?.silent) {
+        ElMessage.error(res.message || '请求失败')
+      }
       return Promise.reject(new Error(res.message))
     }
     return res
@@ -94,8 +96,10 @@ request.interceptors.response.use(
       clearAuth()
       window.location.href = '/login'
     }
-    // 优先显示后端返回的 message，避免出现 "Request failed with status code 400" 这类生硬提示
-    ElMessage.error(error.response?.data?.message || error.message || '网络错误')
+    // 轮询等静默请求由调用方自行处理，不弹全局 toast
+    if (!originalRequest?.silent) {
+      ElMessage.error(error.response?.data?.message || error.message || '网络错误')
+    }
     return Promise.reject(error)
   }
 )

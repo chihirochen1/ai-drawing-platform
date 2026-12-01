@@ -31,4 +31,10 @@ public interface WorkLikeMapper {
     /** 按作品ID批量删除 */
     @Delete("<script>DELETE FROM t_work_like WHERE work_id IN <foreach collection='ids' item='id' open='(' separator=',' close=')'>#{id}</foreach></script>")
     int deleteByWorkIds(@Param("ids") java.util.List<String> ids);
+
+    /** 查询当前用户对指定作品集的点赞记录（批量，避免N+1） */
+    @Select("<script>SELECT work_id FROM t_work_like WHERE user_id = #{userId} AND work_id IN "
+            + "<foreach collection='workIds' item='id' open='(' separator=',' close=')'>#{id}</foreach></script>")
+    java.util.List<String> selectLikedWorkIds(@Param("userId") String userId,
+                                              @Param("workIds") java.util.List<String> workIds);
 }

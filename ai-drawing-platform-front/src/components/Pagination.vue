@@ -38,6 +38,9 @@ const handlePageChange = (page) => {
 }
 
 const handleSizeChange = (size) => {
+  // 每页条数变化必须回到第一页，否则会跳过前面的数据
+  currentPage.value = 1
+  emit('update:page', 1)
   emit('update:pageSize', size)
   emit('change')
 }

@@ -31,4 +31,5 @@ export const likeWork = (id) => request.post(`/works/${id}/like`)
 export const generateImage = (data) => request.post('/works/generate', data)
 
 // 查询AI生成任务状态（前端轮询用，2秒一次）
-export const getTaskStatus = (taskId) => request.get(`/works/task/${taskId}`)
+// silent 标记：轮询失败由调用方静默处理，避免每 2 秒弹一次错误提示
+export const getTaskStatus = (taskId) => request.get(`/works/task/${taskId}`, { silent: true })

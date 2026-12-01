@@ -79,9 +79,11 @@ public class WorkService {
             effectiveStatus = status;
         }
 
-        // 缓存Key必须包含降级后的全部查询参数，否则匿名请求与本人请求会共用缓存
+        // 缓存Key必须包含降级后的全部查询参数 + 当前用户ID：
+        // isLiked 是用户维度数据，不同用户不能共用同一份缓存
+        String viewerId = currentUserId == null ? "anonymous" : currentUserId;
         String cacheKey = "work:page:" + safePage + ":" + safePageSize + ":" + keyword + ":"
-                + sort + ":" + style + ":" + userId + ":" + effectiveStatus;
+                + sort + ":" + style + ":" + userId + ":" + effectiveStatus + ":" + viewerId;
 
         return cacheService.getWithCacheAside(cacheKey, 300, PageResult.class,
                 () -> queryWorks(safePage, safePageSize, keyword, sort, style, userId, effectiveStatus));
@@ -144,8 +146,16 @@ public class WorkService {
                 : userMapper.selectBatchIds(authorIds).stream()
                         .collect(Collectors.toMap(User::getId, u -> u, (a, b) -> a));
 
+        // 批量查询当前用户对本页作品的点赞状态（未登录则全部 false）
+        String viewerId = AuthInterceptor.getCurrentUserId();
+        Set<String> likedIds = new HashSet<>();
+        List<String> workIds = result.getRecords().stream().map(Work::getId).toList();
+        if (viewerId != null && !workIds.isEmpty()) {
+            likedIds.addAll(workLikeMapper.selectLikedWorkIds(viewerId, workIds));
+        }
+
         List<Map<String, Object>> list = result.getRecords().stream()
-                .map(w -> toWorkVO(w, authorMap))
+                .map(w -> toWorkVO(w, authorMap, likedIds))
                 .collect(Collectors.toList());
 
         return new PageResult<>(list, result.getTotal(), page, pageSize);
@@ -421,7 +431,7 @@ public class WorkService {
      * 将Work实体转换为前端需要的VO（含作者信息）
      */
     private Map<String, Object> toWorkVO(Work work) {
-        // 单条场景：查一次作者即可
+        // 单条场景：查一次作者与点赞状态即可
         Map<String, User> authorMap = new HashMap<>();
         if (work.getUserId() != null) {
             User author = userMapper.selectById(work.getUserId());
@@ -429,13 +439,23 @@ public class WorkService {
                 authorMap.put(work.getUserId(), author);
             }
         }
-        return toWorkVO(work, authorMap);
+        Set<String> likedIds = new HashSet<>();
+        String viewerId = AuthInterceptor.getCurrentUserId();
+        if (viewerId != null && work.getId() != null) {
+            WorkLike query = new WorkLike();
+            query.setWorkId(work.getId());
+            query.setUserId(viewerId);
+            if (workLikeMapper.selectOne(query) != null) {
+                likedIds.add(work.getId());
+            }
+        }
+        return toWorkVO(work, authorMap, likedIds);
     }
 
     /**
-     * 列表场景：使用预先批量查询的作者 Map，避免 N+1
+     * 列表场景：使用预先批量查询的作者 Map 与点赞集合，避免 N+1
      */
-    private Map<String, Object> toWorkVO(Work work, Map<String, User> authorMap) {
+    private Map<String, Object> toWorkVO(Work work, Map<String, User> authorMap, Set<String> likedIds) {
         Map<String, Object> vo = new LinkedHashMap<>();
         vo.put("id", work.getId());
         vo.put("userId", work.getUserId());
@@ -451,6 +471,7 @@ public class WorkService {
         vo.put("model", work.getModel());
         vo.put("status", work.getStatus());
         vo.put("likes", work.getLikes());
+        vo.put("isLiked", likedIds != null && work.getId() != null && likedIds.contains(work.getId()));
         vo.put("views", work.getViews());
         vo.put("createdAt", work.getCreatedAt());
         vo.put("updatedAt", work.getUpdatedAt());

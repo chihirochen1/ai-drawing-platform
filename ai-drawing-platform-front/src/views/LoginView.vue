@@ -454,7 +454,7 @@ const handleForgot = () => {
     forgotMsg.value = '请输入账号'
     return
   }
-  forgotMsg.value = `演示：账号「${forgotForm.username}」的密码已重置为默认密码「123456」，请登录后修改。`
+  forgotMsg.value = '当前版本未开放密码重置功能，请联系管理员处理。'
 }
 
 // ===== 清除校验状态 =====

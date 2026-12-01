@@ -182,6 +182,16 @@ const shortId = (id) => {
 
 // 修改头像
 const handleAvatarChange = (file) => {
+  const raw = file.raw
+  if (!raw.type.startsWith('image/')) {
+    ElMessage.warning('请选择图片文件')
+    return
+  }
+  // 头像以 Base64 存数据库，限制 2MB 避免撑爆字段
+  if (raw.size > 2 * 1024 * 1024) {
+    ElMessage.warning('头像图片不能超过 2MB')
+    return
+  }
   const reader = new FileReader()
   reader.onload = async (e) => {
     try {
@@ -189,10 +199,11 @@ const handleAvatarChange = (file) => {
       await userStore.refreshUserInfo()
       ElMessage.success('头像更换成功')
     } catch {
-      // error handled
+      // 错误已在拦截器中处理
     }
   }
-  reader.readAsDataURL(file.raw)
+  reader.onerror = () => ElMessage.error('头像读取失败')
+  reader.readAsDataURL(raw)
 }
 
 // 修改昵称

@@ -199,9 +199,10 @@ export default { name: 'CreateView' }
 </script>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, onUnmounted, onDeactivated } from 'vue'
+import { useRoute } from 'vue-router'
 import { useAiSettingsStore } from '@/stores/aiSettings'
-import { generateImage, getTaskStatus, createWork, updateWork } from '@/api/works'
+import { generateImage, getTaskStatus, getWorkDetail, createWork, updateWork } from '@/api/works'
 import { ElMessage } from 'element-plus'
 import {
   Setting, Picture, Cpu, FolderAdd,
@@ -236,10 +237,16 @@ const progressText = ref('')
 const fileInput = ref(null)
 const referenceImage = ref('')
 
-// 轮询定时器
+// 轮询定时器与状态
 let pollTimer = null
+let pollInFlight = false       // 防止上一次请求未返回就发下一次
+let pollDeadline = 0           // 轮询超时时间点
+let progressTimer = null       // 进度条重置定时器
+const POLL_MAX_DURATION = 10 * 60 * 1000  // 最长轮询 10 分钟
 
 // ===== 初始化默认参数 =====
+const route = useRoute()
+
 onMounted(async () => {
   await aiStore.loadSettings()
   const s = aiStore.settings
@@ -248,6 +255,27 @@ onMounted(async () => {
   if (s.defaultSteps) steps.value = s.defaultSteps
   if (s.defaultStrength) strength.value = s.defaultStrength
   if (s.defaultModel) model.value = s.defaultModel
+
+  // "重新生成"入口：从原作品回填提示词与生成参数
+  const editId = route.query.editId
+  if (editId) {
+    try {
+      const res = await getWorkDetail(editId)
+      const work = res.data
+      positivePrompt.value = work.prompt || ''
+      negativePrompt.value = work.negativePrompt || ''
+      style.value = work.style || style.value
+      width.value = work.width || width.value
+      height.value = work.height || height.value
+      steps.value = work.steps || steps.value
+      strength.value = work.strength || strength.value
+      model.value = work.model || model.value
+      ElMessage.success('已载入原作品参数，可修改后重新生成')
+    } catch {
+      ElMessage.warning('载入原作品失败，使用默认参数')
+    }
+  }
+
   // 如果使用 GPT Image 2 模型（忽略 steps/strength），给出提示
   if (model.value === 'gpt-image-2') {
     console.log('GPT Image 2 模型：steps/strength 参数将被忽略，生成速度由图片尺寸决定')
@@ -262,13 +290,21 @@ const applyTemplate = (tpl) => {
   ElMessage.success(`已应用模板: ${tpl.name}`)
 }
 
-// 清理轮询
+// 清理轮询与相关定时器
 const stopPolling = () => {
   if (pollTimer) {
     clearInterval(pollTimer)
     pollTimer = null
   }
+  if (progressTimer) {
+    clearTimeout(progressTimer)
+    progressTimer = null
+  }
 }
+
+// 页面离开/组件销毁时停止轮询，避免后台持续请求和跨页面弹提示
+onDeactivated(stopPolling)
+onUnmounted(stopPolling)
 
 // 参考图片上传
 const triggerUpload = () => {
@@ -290,6 +326,7 @@ const handleRefImageChange = (e) => {
   reader.onload = (ev) => {
     referenceImage.value = ev.target.result
   }
+  reader.onerror = () => ElMessage.error('参考图片读取失败')
   reader.readAsDataURL(file)
   // 重置input以支持重复选择同一文件
   e.target.value = ''
@@ -333,43 +370,58 @@ const handleGenerate = async () => {
     ElMessage.info('任务已提交，AI正在生成中...')
 
     // Step 2: 轮询任务状态（间隔由后端配置下发）
+    pollInFlight = false
+    pollDeadline = Date.now() + POLL_MAX_DURATION
     pollTimer = setInterval(async () => {
+      // 上一次请求还没返回 → 跳过本次，避免并发乱序
+      if (pollInFlight) return
+      // 超过最大时长 → 停止轮询，避免永久转圈
+      if (Date.now() > pollDeadline) {
+        stopPolling()
+        generating.value = false
+        progressText.value = ''
+        ElMessage.warning('生成超时，请稍后到我的作品查看')
+        return
+      }
+
+      pollInFlight = true
       try {
         const statusRes = await getTaskStatus(taskId)
         const task = statusRes.data
 
-        // 更新进度
         if (task.progress) {
           progress.value = task.progress
         }
 
         if (task.status === 'completed') {
-          // 生成成功
           stopPolling()
-          generatedImage.value = task.result.imageUrl
-          generatedWorkId.value = task.result.workId || ''
+          // result 字段异常时也要退出生成状态，不能永久卡住
+          const result = task.result || {}
+          generatedImage.value = result.imageUrl || ''
+          generatedWorkId.value = result.workId || ''
           progress.value = 100
           progressText.value = ''
           generating.value = false
           if (generatedWorkId.value) {
-            ElMessage.success(`生成完成！已自动保存到草稿箱，耗时 ${task.result.generateTime}`)
+            ElMessage.success(`生成完成！已自动保存到草稿箱，耗时 ${result.generateTime || '未知'}`)
           } else {
-            ElMessage.success(`生成完成！耗时 ${task.result.generateTime}`)
+            ElMessage.success(`生成完成！耗时 ${result.generateTime || '未知'}`)
           }
-          setTimeout(() => { progress.value = 0 }, 500)
+          progressTimer = setTimeout(() => { progress.value = 0 }, 500)
         } else if (task.status === 'failed') {
-          // 生成失败
           stopPolling()
           progress.value = 0
           progressText.value = ''
           generating.value = false
-          ElMessage.error(`生成失败: ${task.error}`)
+          ElMessage.error(`生成失败: ${task.error || '未知原因'}`)
         } else if (task.status === 'processing') {
           progressText.value = 'AI正在创作中...'
         }
       } catch (pollErr) {
-        // 单次轮询失败不中断，继续重试
+        // 单次轮询失败不中断（silent 请求不会弹全局 toast）
         console.warn('轮询失败，继续重试:', pollErr.message)
+      } finally {
+        pollInFlight = false
       }
     }, pollMs)
   } catch {

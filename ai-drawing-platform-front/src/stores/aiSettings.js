@@ -1,6 +1,11 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
-import { getAiSettings, saveAiSettings } from '@/api/settings'
+import {
+  getAiSettings, saveAiSettings,
+  addTemplate as addTemplateApi,
+  updateTemplate as updateTemplateApi,
+  deleteTemplate as deleteTemplateApi
+} from '@/api/settings'
 
 // AI设置状态管理
 export const useAiSettingsStore = defineStore('aiSettings', () => {
@@ -48,29 +53,27 @@ export const useAiSettingsStore = defineStore('aiSettings', () => {
     settings.value = { ...defaultSettings }
   }
 
-  // 添加风格模板
-  const addTemplate = (template) => {
-    const newTemplate = {
-      id: Date.now().toString(),
-      ...template
-    }
-    settings.value.styleTemplates.push(newTemplate)
-    saveSettings(settings.value)
+  // 添加风格模板（走后端专用接口，成功后才改本地状态）
+  const addTemplate = async (template) => {
+    const res = await addTemplateApi(template)
+    settings.value.styleTemplates.push(res.data)
+    return res
   }
 
   // 更新风格模板
-  const updateTemplate = (id, data) => {
+  const updateTemplate = async (id, data) => {
+    const res = await updateTemplateApi(id, data)
     const idx = settings.value.styleTemplates.findIndex(t => t.id === id)
     if (idx !== -1) {
-      settings.value.styleTemplates[idx] = { ...settings.value.styleTemplates[idx], ...data }
-      saveSettings(settings.value)
+      settings.value.styleTemplates[idx] = res.data
     }
+    return res
   }
 
   // 删除风格模板
-  const removeTemplate = (id) => {
+  const removeTemplate = async (id) => {
+    await deleteTemplateApi(id)
     settings.value.styleTemplates = settings.value.styleTemplates.filter(t => t.id !== id)
-    saveSettings(settings.value)
   }
 
   return {
@@ -86,6 +89,19 @@ export const useAiSettingsStore = defineStore('aiSettings', () => {
 }, {
   persist: {
     key: 'ai-settings-store',
-    storage: localStorage
+    storage: localStorage,
+    // 只持久化非敏感偏好：apiKey 必须从服务端加载，绝不落地浏览器
+    partialize: (state) => ({
+      settings: {
+        defaultWidth: state.settings.defaultWidth,
+        defaultHeight: state.settings.defaultHeight,
+        defaultSteps: state.settings.defaultSteps,
+        defaultStrength: state.settings.defaultStrength,
+        defaultModel: state.settings.defaultModel,
+        imageFormat: state.settings.imageFormat,
+        cacheEnabled: state.settings.cacheEnabled
+      },
+      loaded: state.loaded
+    })
   }
 })

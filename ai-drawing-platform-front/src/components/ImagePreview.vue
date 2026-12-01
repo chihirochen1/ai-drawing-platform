@@ -24,7 +24,7 @@
 
 <script setup>
 import { Close } from '@element-plus/icons-vue'
-import { watch } from 'vue'
+import { watch, onUnmounted } from 'vue'
 
 // 图片预览组件 - 全屏大图预览
 const props = defineProps({
@@ -40,21 +40,21 @@ const close = () => {
   emit('update:visible', false)
 }
 
-// ESC键关闭
+// ESC键关闭：保存同一个 handler 引用，打开时绑定、关闭/卸载时移除
+const handleKeydown = (e) => {
+  if (e.key === 'Escape') close()
+}
+
 watch(() => props.visible, (val) => {
   if (val) {
-    const handler = (e) => {
-      if (e.key === 'Escape') close()
-    }
-    document.addEventListener('keydown', handler)
-    // 清理函数 - 使用once确保下次重新绑定
-    document.addEventListener('keydown', function cleanup(e) {
-      if (e.key === 'Escape') {
-        close()
-        document.removeEventListener('keydown', cleanup)
-      }
-    })
+    document.addEventListener('keydown', handleKeydown)
+  } else {
+    document.removeEventListener('keydown', handleKeydown)
   }
+})
+
+onUnmounted(() => {
+  document.removeEventListener('keydown', handleKeydown)
 })
 </script>
 

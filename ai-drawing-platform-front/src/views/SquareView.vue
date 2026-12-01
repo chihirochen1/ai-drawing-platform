@@ -107,8 +107,12 @@ const previewTitle = ref('')
 const previewInfo = ref('')
 
 // ===== 方法 =====
+// 请求序号：快速切 tab/搜索/翻页时只接受最后一次响应
+let fetchSeq = 0
+
 // 获取作品列表
 const fetchWorks = async () => {
+  const seq = ++fetchSeq
   loading.value = true
   try {
     const res = await getWorks({
@@ -118,15 +122,14 @@ const fetchWorks = async () => {
       sort: sort.value,
       style: styleFilter.value
     })
-    works.value = res.data.list.map(w => ({
-      ...w,
-      isLiked: userStore.isLoggedIn && (w.likedBy || []).includes(userStore.userId)
-    }))
+    if (seq !== fetchSeq) return  // 过期响应，丢弃
+    // isLiked 由后端按当前登录用户计算，前端不再猜测
+    works.value = res.data.list.map(w => ({ ...w, isLiked: w.isLiked === true }))
     total.value = res.data.total
   } catch {
-    works.value = []
+    if (seq === fetchSeq) works.value = []
   } finally {
-    loading.value = false
+    if (seq === fetchSeq) loading.value = false
   }
 }
 

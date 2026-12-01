@@ -201,7 +201,11 @@ const emptyText = computed(() => {
 })
 
 // ===== 方法 =====
+// 请求序号：快速切 tab 时只接受最后一次响应
+let fetchSeq = 0
+
 const fetchWorks = async () => {
+  const seq = ++fetchSeq
   loading.value = true
   try {
     const params = {
@@ -211,13 +215,14 @@ const fetchWorks = async () => {
       status: activeTab.value  // 由后端按状态分页筛选
     }
     const res = await getWorks(params)
+    if (seq !== fetchSeq) return  // 过期响应，丢弃
     works.value = res.data.list
     total.value = res.data.total
     failedImages.value = new Set()  // 重置失败图片记录
   } catch {
-    works.value = []
+    if (seq === fetchSeq) works.value = []
   } finally {
-    loading.value = false
+    if (seq === fetchSeq) loading.value = false
   }
 }
 
