@@ -4,7 +4,7 @@
     <canvas ref="particleCanvas" class="particles-canvas"></canvas>
 
     <!-- 登录卡片 -->
-    <div class="login-card">
+    <div class="login-card" :class="{ 'register-mode': activeTab === 'register' }">
       <div class="login-card-inner">
         <!-- Logo / 头部 -->
         <div class="login-header">
@@ -93,6 +93,28 @@
 
           <el-tab-pane label="注册" name="register">
             <form class="login-form" @submit.prevent="handleRegister">
+              <!-- 昵称 -->
+              <div
+                class="form-field"
+                :class="{
+                  active: registerFocus.nickname || registerForm.nickname,
+                  invalid: registerSubmitted && !registerForm.nickname
+                }"
+              >
+                <input
+                  id="reg-nickname"
+                  v-model="registerForm.nickname"
+                  type="text"
+                  class="form-input"
+                  @focus="registerFocus.nickname = true"
+                  @blur="registerFocus.nickname = false"
+                />
+                <label for="reg-nickname">昵称</label>
+                <span v-if="registerSubmitted && !registerForm.nickname" class="error-message">
+                  请输入昵称
+                </span>
+              </div>
+
               <!-- 邮箱（即登录账号） -->
               <div
                 class="form-field"
@@ -143,28 +165,6 @@
                 </button>
                 <span v-if="registerSubmitted && !registerForm.code" class="error-message">
                   请输入验证码
-                </span>
-              </div>
-
-              <!-- 昵称 -->
-              <div
-                class="form-field"
-                :class="{
-                  active: registerFocus.nickname || registerForm.nickname,
-                  invalid: registerSubmitted && !registerForm.nickname
-                }"
-              >
-                <input
-                  id="reg-nickname"
-                  v-model="registerForm.nickname"
-                  type="text"
-                  class="form-input"
-                  @focus="registerFocus.nickname = true"
-                  @blur="registerFocus.nickname = false"
-                />
-                <label for="reg-nickname">昵称</label>
-                <span v-if="registerSubmitted && !registerForm.nickname" class="error-message">
-                  请输入昵称
                 </span>
               </div>
 
@@ -247,10 +247,6 @@
         </el-tabs>
 
         <!-- 社交账号登录 -->
-        <p class="signup-prompt">
-          还没有账号？
-          <a @click="activeTab = 'register'">立即注册</a>
-        </p>
       </div>
     </div>
 
@@ -549,6 +545,21 @@ onUnmounted(() => {
 
 // ===== 卡片 =====
 .login-card {
+  // 主题色变量：注册面板切换为绿色系，其余保持默认紫色
+  --ui-primary: #{$primary-color};
+  --ui-accent: #{$accent-color};
+  --ui-primary-dark: #{$primary-dark};
+  --ui-glow: 67, 97, 238;
+  --el-color-primary: #{$primary-color};
+
+  &.register-mode {
+    --ui-primary: #{$success-color};
+    --ui-accent: #34d399;
+    --ui-primary-dark: #059669;
+    --ui-glow: 16, 185, 129;
+    --el-color-primary: #{$success-color};
+  }
+
   width: 460px;
   background: rgba(255, 255, 255, 0.85);
   backdrop-filter: blur(24px);
@@ -556,7 +567,7 @@ onUnmounted(() => {
   border-radius: 24px;
   padding: 48px 44px 32px;
   box-shadow:
-    0 4px 24px rgba(67, 97, 238, 0.06),
+    0 4px 24px rgba(var(--ui-glow), 0.06),
     0 12px 48px rgba(0, 0, 0, 0.06),
     0 0 0 1px rgba(255, 255, 255, 0.8);
   position: relative;
@@ -598,7 +609,7 @@ onUnmounted(() => {
   h1 {
     font-size: 30px;
     font-weight: 700;
-    background: linear-gradient(135deg, $primary-color, $accent-color);
+    background: linear-gradient(135deg, var(--ui-primary), var(--ui-accent));
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     background-clip: text;
@@ -621,6 +632,16 @@ onUnmounted(() => {
   :deep(.el-tabs__item) {
     font-size: $font-size-lg;
     font-weight: 500;
+  }
+
+  // 激活下划线颜色跟随主题变量（注册模式为绿色）
+  :deep(.el-tabs__active-bar) {
+    // 项目全局样式用 background 渐变覆盖了 active-bar，这里必须覆盖简写才能变色
+    background: var(--ui-primary) !important;
+  }
+
+  :deep(.el-tabs__item.is-active) {
+    color: var(--ui-primary) !important;
   }
 }
 
@@ -653,7 +674,7 @@ onUnmounted(() => {
     top: 20px; // 正好压在输入框上边框（顶部留白 20px 处），形成缺口效果
     transform: translateY(-50%);
     font-size: $font-size-xs;
-    color: $primary-color;
+    color: var(--ui-primary);
     background: #fff;
   }
 
@@ -676,12 +697,12 @@ onUnmounted(() => {
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 
   &:hover {
-    border-color: $primary-light;
+    border-color: var(--ui-accent);
   }
 
   &:focus {
-    border-color: $primary-color;
-    box-shadow: 0 0 0 3px rgba(67, 97, 238, 0.08);
+    border-color: var(--ui-primary);
+    box-shadow: 0 0 0 3px rgba(var(--ui-glow), 0.08);
   }
 
   .form-field.invalid & {
@@ -704,7 +725,7 @@ onUnmounted(() => {
   background: none;
   border: none;
   cursor: pointer;
-  color: $primary-color;
+  color: var(--ui-primary);
   font-size: $font-size-sm;
   font-weight: 500;
   padding: 4px 8px;
@@ -712,7 +733,7 @@ onUnmounted(() => {
   transition: color 0.15s, background 0.15s;
 
   &:hover:not(:disabled) {
-    background: rgba(67, 97, 238, 0.08);
+    background: rgba(var(--ui-glow), 0.08);
   }
 
   &:disabled {
@@ -799,8 +820,8 @@ onUnmounted(() => {
   }
 
   input:checked + .checkmark {
-    background: $primary-color;
-    border-color: $primary-color;
+    background: var(--ui-primary);
+    border-color: var(--ui-primary);
 
     &::after {
       transform: rotate(45deg) scale(1);
@@ -810,12 +831,12 @@ onUnmounted(() => {
 
 .forgot-password {
   font-size: $font-size-sm;
-  color: $primary-color;
+  color: var(--ui-primary);
   cursor: pointer;
   transition: color 0.15s;
 
   &:hover {
-    color: $primary-dark;
+    color: var(--ui-primary-dark);
     text-decoration: underline;
   }
 }
@@ -883,26 +904,6 @@ onUnmounted(() => {
 
 @keyframes spin {
   to { transform: rotate(360deg); }
-}
-
-// ===== 注册提示 =====
-.signup-prompt {
-  text-align: center;
-  margin-top: 20px;
-  font-size: $font-size-sm;
-  color: $text-secondary;
-
-  a {
-    color: $primary-color;
-    cursor: pointer;
-    font-weight: 500;
-    transition: color 0.15s;
-
-    &:hover {
-      color: $primary-dark;
-      text-decoration: underline;
-    }
-  }
 }
 
 // ===== 底部版权 =====
