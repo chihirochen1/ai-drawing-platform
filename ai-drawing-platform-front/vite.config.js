@@ -18,6 +18,20 @@ export default defineConfig({
       }
     }
   },
+  build: {
+    // element-plus 单 chunk gzip 后约 296KB，可接受，调高阈值消除构建噪音
+    chunkSizeWarningLimit: 1000,
+    rollupOptions: {
+      output: {
+        // 拆分第三方依赖，避免单个 chunk 超过 500KB 的构建警告
+        manualChunks: {
+          vue: ['vue', 'vue-router', 'pinia'],
+          element: ['element-plus'],
+          'element-icons': ['@element-plus/icons-vue']
+        }
+      }
+    }
+  },
   server: {
     port: 3000,
     proxy: {

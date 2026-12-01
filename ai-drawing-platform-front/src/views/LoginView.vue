@@ -93,25 +93,56 @@
 
           <el-tab-pane label="注册" name="register">
             <form class="login-form" @submit.prevent="handleRegister">
-              <!-- 账号 -->
+              <!-- 邮箱（即登录账号） -->
               <div
                 class="form-field"
                 :class="{
-                  active: registerFocus.username || registerForm.username,
-                  invalid: registerSubmitted && !registerForm.username
+                  active: registerFocus.email || registerForm.email,
+                  invalid: registerSubmitted && !registerForm.email
                 }"
               >
                 <input
-                  id="reg-username"
-                  v-model="registerForm.username"
-                  type="text"
+                  id="reg-email"
+                  v-model="registerForm.email"
+                  type="email"
                   class="form-input"
-                  @focus="registerFocus.username = true"
-                  @blur="registerFocus.username = false"
+                  @focus="registerFocus.email = true"
+                  @blur="registerFocus.email = false"
                 />
-                <label for="reg-username">账号</label>
-                <span v-if="registerSubmitted && !registerForm.username" class="error-message">
-                  请输入账号（至少3位）
+                <label for="reg-email">邮箱</label>
+                <span v-if="registerSubmitted && !registerForm.email" class="error-message">
+                  请输入邮箱
+                </span>
+              </div>
+
+              <!-- 邮箱验证码 -->
+              <div
+                class="form-field"
+                :class="{
+                  active: registerFocus.code || registerForm.code,
+                  invalid: registerSubmitted && !registerForm.code
+                }"
+              >
+                <input
+                  id="reg-code"
+                  v-model="registerForm.code"
+                  type="text"
+                  maxlength="6"
+                  class="form-input code-input"
+                  @focus="registerFocus.code = true"
+                  @blur="registerFocus.code = false"
+                />
+                <label for="reg-code">验证码</label>
+                <button
+                  type="button"
+                  class="send-code-btn"
+                  :disabled="codeCountdown > 0 || sendingCode"
+                  @click="handleSendCode"
+                >
+                  {{ codeCountdown > 0 ? `${codeCountdown}s` : (sendingCode ? '发送中...' : '获取验证码') }}
+                </button>
+                <span v-if="registerSubmitted && !registerForm.code" class="error-message">
+                  请输入验证码
                 </span>
               </div>
 
@@ -216,28 +247,6 @@
         </el-tabs>
 
         <!-- 社交账号登录 -->
-        <div class="separator">
-          <span>或通过以下方式登录</span>
-        </div>
-
-        <div class="social-login">
-          <button class="social-button github" aria-label="GitHub登录">
-            <svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18">
-              <path d="M12 0C5.374 0 0 5.373 0 12c0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23A11.509 11.509 0 0112 5.803c1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576C20.566 21.797 24 17.3 24 12c0-6.627-5.373-12-12-12z"/>
-            </svg>
-          </button>
-          <button class="social-button twitter" aria-label="Twitter登录">
-            <svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18">
-              <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
-            </svg>
-          </button>
-          <button class="social-button wechat" aria-label="微信登录">
-            <svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18">
-              <path d="M8.691 2.188C3.891 2.188 0 5.476 0 9.53c0 2.212 1.17 4.203 3.002 5.55a.59.59 0 01.213.665l-.39 1.48c-.019.07-.048.141-.048.213 0 .163.13.295.29.295a.326.326 0 00.167-.054l1.903-1.114a.864.864 0 01.717-.098 10.16 10.16 0 002.837.403c.276 0 .543-.027.811-.05-.857-2.578.157-4.972 1.932-6.446 1.703-1.415 3.882-1.98 5.853-1.838-.576-3.583-4.196-6.348-8.596-6.348zM5.785 5.991c.642 0 1.162.529 1.162 1.18a1.17 1.17 0 01-1.162 1.178A1.17 1.17 0 014.623 7.17c0-.651.52-1.18 1.162-1.18zm5.813 0c.642 0 1.162.529 1.162 1.18a1.17 1.17 0 01-1.162 1.178 1.17 1.17 0 01-1.162-1.178c0-.651.52-1.18 1.162-1.18zm5.34 2.867c-1.797-.052-3.746.512-5.28 1.786-1.72 1.428-2.687 3.72-1.78 6.22.942 2.453 3.666 4.229 6.884 4.229.826 0 1.622-.12 2.361-.336a.722.722 0 01.598.082l1.584.926a.272.272 0 00.14.047c.134 0 .24-.111.24-.247 0-.06-.023-.12-.038-.177l-.327-1.233a.582.582 0 01-.023-.156.49.49 0 01.201-.398C23.024 18.48 24 16.82 24 14.98c0-3.21-2.931-5.952-7.062-6.122zm-3.998 2.526c.53 0 .962.44.962.982a.972.972 0 01-.962.98.972.972 0 01-.962-.98c0-.542.432-.982.962-.982zm4.724 0c.531 0 .963.44.963.982a.972.972 0 01-.963.98.972.972 0 01-.963-.98c0-.542.432-.982.963-.982z"/>
-            </svg>
-          </button>
-        </div>
-
         <p class="signup-prompt">
           还没有账号？
           <a @click="activeTab = 'register'">立即注册</a>
@@ -276,6 +285,7 @@
 import { ref, reactive, onMounted, onUnmounted, nextTick, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useUserStore } from '@/stores/user'
+import { sendRegisterCode } from '@/api/auth'
 import { ElMessage } from 'element-plus'
 import { View, Hide } from '@element-plus/icons-vue'
 
@@ -293,7 +303,12 @@ const forgotMsg = ref('')
 
 // ===== 焦点状态（浮动标签） =====
 const loginFocus = reactive({ username: false, password: false })
-const registerFocus = reactive({ username: false, nickname: false, password: false, confirmPassword: false })
+const registerFocus = reactive({ email: false, code: false, nickname: false, password: false, confirmPassword: false })
+
+// 验证码发送状态与倒计时
+const sendingCode = ref(false)
+const codeCountdown = ref(0)
+let codeTimer = null
 
 // ===== 密码可见性 =====
 const showLoginPassword = ref(false)
@@ -308,7 +323,8 @@ const loginForm = reactive({
 })
 
 const registerForm = reactive({
-  username: '',
+  email: '',
+  code: '',
   nickname: '',
   password: '',
   confirmPassword: ''
@@ -398,13 +414,41 @@ const validateLoginForm = () => {
 
 const validateRegisterForm = () => {
   registerSubmitted.value = true
-  const { username, nickname, password, confirmPassword } = registerForm
+  const { email, code, nickname, password, confirmPassword } = registerForm
+  const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
   return (
-    username.trim().length >= 3 &&
+    emailOk &&
+    code.trim().length === 6 &&
     nickname.trim() &&
     password.trim().length >= 6 &&
     confirmPassword === password
   )
+}
+
+// 发送注册验证码
+const handleSendCode = async () => {
+  const email = registerForm.email.trim()
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    ElMessage.warning('请先填写正确的邮箱')
+    return
+  }
+  sendingCode.value = true
+  try {
+    await sendRegisterCode(email)
+    ElMessage.success('验证码已发送，请查收邮件')
+    codeCountdown.value = 60
+    codeTimer = setInterval(() => {
+      codeCountdown.value--
+      if (codeCountdown.value <= 0) {
+        clearInterval(codeTimer)
+        codeTimer = null
+      }
+    }, 1000)
+  } catch {
+    // 错误已在拦截器中处理
+  } finally {
+    sendingCode.value = false
+  }
 }
 
 // ===== 登录 =====
@@ -434,7 +478,8 @@ const handleRegister = async () => {
   registerLoading.value = true
   try {
     await userStore.doRegister({
-      username: registerForm.username,
+      email: registerForm.email.trim(),
+      code: registerForm.code.trim(),
       password: registerForm.password,
       nickname: registerForm.nickname,
       remember: loginForm.remember
@@ -472,6 +517,10 @@ onMounted(() => {
 
 onUnmounted(() => {
   destroyParticles()
+  if (codeTimer) {
+    clearInterval(codeTimer)
+    codeTimer = null
+  }
 })
 </script>
 
@@ -641,6 +690,37 @@ onUnmounted(() => {
   }
 }
 
+// 验证码输入框：右侧留出发送按钮空间
+.code-input {
+  padding-right: 116px;
+}
+
+// 发送验证码按钮
+.send-code-btn {
+  position: absolute;
+  right: 12px;
+  top: calc(20px + 25px);
+  transform: translateY(-50%);
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: $primary-color;
+  font-size: $font-size-sm;
+  font-weight: 500;
+  padding: 4px 8px;
+  border-radius: 6px;
+  transition: color 0.15s, background 0.15s;
+
+  &:hover:not(:disabled) {
+    background: rgba(67, 97, 238, 0.08);
+  }
+
+  &:disabled {
+    color: $text-placeholder;
+    cursor: not-allowed;
+  }
+}
+
 // 密码可见性切换
 .toggle-password {
   position: absolute;
@@ -803,76 +883,6 @@ onUnmounted(() => {
 
 @keyframes spin {
   to { transform: rotate(360deg); }
-}
-
-// ===== 分隔线 =====
-.separator {
-  display: flex;
-  align-items: center;
-  margin: 24px 0 20px;
-
-  &::before,
-  &::after {
-    content: '';
-    flex: 1;
-    height: 1px;
-    background: linear-gradient(
-      to right,
-      transparent,
-      $border-color,
-      transparent
-    );
-  }
-
-  span {
-    padding: 0 14px;
-    font-size: $font-size-xs;
-    color: $text-placeholder;
-    white-space: nowrap;
-  }
-}
-
-// ===== 社交登录按钮 =====
-.social-login {
-  display: flex;
-  justify-content: center;
-  gap: 16px;
-}
-
-.social-button {
-  width: 44px;
-  height: 44px;
-  border: 1.5px solid $border-color;
-  border-radius: 12px;
-  background: #fff;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: all 0.2s ease;
-  color: $text-secondary;
-
-  &:hover {
-    transform: translateY(-2px);
-  }
-
-  &.github:hover {
-    border-color: #333;
-    color: #333;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-  }
-
-  &.twitter:hover {
-    border-color: #1da1f2;
-    color: #1da1f2;
-    box-shadow: 0 4px 12px rgba(29, 161, 242, 0.15);
-  }
-
-  &.wechat:hover {
-    border-color: #07c160;
-    color: #07c160;
-    box-shadow: 0 4px 12px rgba(7, 193, 96, 0.15);
-  }
 }
 
 // ===== 注册提示 =====

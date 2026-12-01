@@ -8,6 +8,7 @@ import com.aiplatform.dto.PasswordChangeRequest;
 import com.aiplatform.dto.RegisterRequest;
 import com.aiplatform.security.AuthInterceptor;
 import com.aiplatform.service.AuthService;
+import com.aiplatform.service.EmailCodeService;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
@@ -34,6 +35,9 @@ public class AuthController {
     @Autowired
     private AuthService authService;
 
+    @Autowired
+    private EmailCodeService emailCodeService;
+
     /**
      * 用户登录
      * 原Express: POST /api/auth/login
@@ -45,6 +49,18 @@ public class AuthController {
     public Result<Map<String, Object>> login(@Valid @RequestBody LoginRequest request) {
         Map<String, Object> data = authService.login(request);
         return Result.ok("登录成功", data);
+    }
+
+    /**
+     * 发送注册邮箱验证码
+     */
+    @NoAuth
+    @RateLimit(key = "send-code", limit = 10, window = 60, type = RateLimit.LimitType.IP,
+               message = "验证码发送过于频繁")
+    @PostMapping("/send-code")
+    public Result<Void> sendCode(@RequestBody Map<String, String> body) {
+        emailCodeService.sendCode(body.get("email"));
+        return Result.ok("验证码已发送");
     }
 
     /**

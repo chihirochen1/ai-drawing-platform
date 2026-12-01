@@ -48,6 +48,9 @@ public class AuthService {
     @Autowired
     private CacheService cacheService;
 
+    @Autowired
+    private EmailCodeService emailCodeService;
+
     /**
      * 用户登录
      * 比对BCrypt加密密码，返回JWT令牌
@@ -96,7 +99,7 @@ public class AuthService {
      */
     public Map<String, Object> register(RegisterRequest request) {
         // 校验完整信息
-        if (request.getUsername() == null || request.getUsername().isEmpty() ||
+        if (request.getEmail() == null || request.getEmail().isEmpty() ||
             request.getPassword() == null || request.getPassword().isEmpty() ||
             request.getNickname() == null || request.getNickname().isEmpty()) {
             throw BusinessException.badRequest("请填写完整信息");
@@ -107,11 +110,14 @@ public class AuthService {
             throw BusinessException.badRequest("密码长度不能少于6位");
         }
 
-        // 检查用户名是否已存在
+        // 邮箱验证码校验（通过后验证码立即失效）
+        emailCodeService.verifyCode(request.getEmail(), request.getCode());
+
+        // 邮箱即账号：检查是否已注册
         Long count = userMapper.selectCount(
-                new LambdaQueryWrapper<User>().eq(User::getUsername, request.getUsername()));
+                new LambdaQueryWrapper<User>().eq(User::getUsername, request.getEmail()));
         if (count > 0) {
-            throw BusinessException.badRequest("该账号已被注册");
+            throw BusinessException.badRequest("该邮箱已被注册");
         }
 
         // 创建用户

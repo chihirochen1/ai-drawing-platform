@@ -5,10 +5,27 @@
 spring:
   application:
     name: ai-drawing-platform
-  # 默认激活开发环境配置
+  # 从环境变量读取 profile；本地未设置时回退 dev 便于开发。
+  # 生产部署务必显式设置 SPRING_PROFILES_ACTIVE=prod，否则会使用开发配置。
   profiles:
-    active: dev
+    active: ${SPRING_PROFILES_ACTIVE:dev}
 
+  # 邮件服务（QQ邮箱 SMTP）：真实发送需配置 MAIL_USERNAME 与 MAIL_PASSWORD 环境变量
+  mail:
+    host: smtp.qq.com
+    port: 465
+    protocol: smtps
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          ssl:
+            enable: true
+          socketFactory:
+            port: 465
+            class: javax.net.ssl.SSLSocketFactory
   # Jackson JSON序列化配置
   jackson:
     date-format: yyyy-MM-dd HH:mm:ss
