@@ -243,8 +243,9 @@ const handleSaveAll = async () => {
       ...generalForm
     })
     ElMessage.success('所有设置已保存')
-  } catch {
-    // error handled
+  } catch (error) {
+
+    console.error('请求失败:', error)
   } finally {
     saving.value = false
   }
@@ -288,8 +289,9 @@ const handleSaveTemplate = async () => {
       ElMessage.success('模板添加成功')
     }
     templateVisible.value = false
-  } catch {
-    // error handled
+  } catch (error) {
+
+    console.error('请求失败:', error)
   }
 }
 
@@ -298,8 +300,9 @@ const handleDeleteTemplate = async (id) => {
   try {
     await aiStore.removeTemplate(id)
     ElMessage.success('模板删除成功')
-  } catch {
-    // error handled
+  } catch (error) {
+
+    console.error('请求失败:', error)
   }
 }
 </script>

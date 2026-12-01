@@ -203,11 +203,14 @@ public class AuthService {
      * @param refreshToken 当前RefreshToken（可为空，兼容旧客户端）
      */
     public void logout(String accessToken, String refreshToken) {
+        // 只拉黑到 token 自然过期为止，避免 Redis 里长期堆积无效 key
         if (accessToken != null && !accessToken.isEmpty()) {
-            tokenBlacklistService.addToBlacklist(accessToken, jwtUtil.getAccessTokenTtl());
+            tokenBlacklistService.addToBlacklist(accessToken,
+                    jwtUtil.getRemainingTtlMillis(accessToken, jwtUtil.getAccessTokenTtl()));
         }
         if (refreshToken != null && !refreshToken.isEmpty()) {
-            tokenBlacklistService.addToBlacklist(refreshToken, jwtUtil.getRefreshTokenTtl());
+            tokenBlacklistService.addToBlacklist(refreshToken,
+                    jwtUtil.getRemainingTtlMillis(refreshToken, jwtUtil.getRefreshTokenTtl()));
         }
     }
 

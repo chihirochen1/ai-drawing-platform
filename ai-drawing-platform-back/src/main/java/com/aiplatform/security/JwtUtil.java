@@ -155,6 +155,20 @@ public class JwtUtil {
         return null;
     }
 
+    /**
+     * 计算 token 的剩余有效期（毫秒），用于黑名单 TTL。
+     * 解析失败时返回 fallback，避免登出流程中断。
+     */
+    public long getRemainingTtlMillis(String token, long fallbackMillis) {
+        try {
+            Date expiration = parseToken(token).getExpiration();
+            long remaining = expiration.getTime() - System.currentTimeMillis();
+            return remaining > 0 ? remaining : 1;
+        } catch (Exception e) {
+            return fallbackMillis;
+        }
+    }
+
     public long getAccessTokenTtl() { return accessTokenTtl; }
     public long getRefreshTokenTtl() { return refreshTokenTtl; }
 }

@@ -4,6 +4,7 @@ import com.aiplatform.common.BusinessException;
 import com.aiplatform.dto.GenerateRequest;
 import com.aiplatform.entity.UserSettings;
 import com.aiplatform.mapper.UserSettingsMapper;
+import com.aiplatform.security.AuthInterceptor;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
@@ -168,6 +169,15 @@ public class AiGenerateService {
         try {
             @SuppressWarnings("unchecked")
             Map<String, Object> task = objectMapper.readValue(json, Map.class);
+
+            // 归属校验：任务参数里记录了创建者，非本人不得查看生成结果
+            String currentUserId = AuthInterceptor.getCurrentUserId();
+            Object paramsObj = task.get("params");
+            String taskOwnerId = paramsObj instanceof Map<?, ?> params
+                    ? String.valueOf(params.get("userId")) : null;
+            if (currentUserId == null || !currentUserId.equals(taskOwnerId)) {
+                throw BusinessException.forbidden("无权查看此任务");
+            }
 
             // 使用 LinkedHashMap 而非 ConcurrentHashMap（ConcurrentHashMap 不允许 null 值，
             // 而处于 processing/failed 状态的任务可能没有 result/error 字段）

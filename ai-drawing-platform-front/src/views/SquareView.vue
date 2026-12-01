@@ -45,7 +45,7 @@
     <LoadingSpinner v-if="loading" text="正在加载作品..." />
 
     <!-- 作品瀑布流 -->
-    <div v-else class="waterfall" ref="waterfallRef">
+    <div v-else class="waterfall">
       <WorkCard
         v-for="work in works"
         :key="work.id"

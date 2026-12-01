@@ -114,7 +114,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useUserStore } from '@/stores/user'
 import { updateUserInfo, getUserStats } from '@/api/user'
@@ -155,6 +155,13 @@ const validateConfirmPwd = (rule, value, callback) => {
     callback()
   }
 }
+
+// 新密码变化时，若确认密码已填写则重新校验，避免校验状态失效
+watch(() => passwordForm.newPassword, () => {
+  if (passwordForm.confirmPassword) {
+    pwdFormRef.value?.validateField('confirmPassword')
+  }
+})
 
 const passwordRules = {
   oldPassword: [{ required: true, message: '请输入原密码', trigger: 'blur' }],
@@ -198,8 +205,9 @@ const handleAvatarChange = (file) => {
       await updateUserInfo({ avatar: e.target.result })
       await userStore.refreshUserInfo()
       ElMessage.success('头像更换成功')
-    } catch {
-      // 错误已在拦截器中处理
+    } catch (error) {
+
+      console.error('请求失败:', error)
     }
   }
   reader.onerror = () => ElMessage.error('头像读取失败')
@@ -217,8 +225,9 @@ const handleUpdateNickname = async () => {
     await updateUserInfo({ nickname: nicknameForm.nickname })
     await userStore.refreshUserInfo()
     ElMessage.success('昵称修改成功')
-  } catch {
-    // error handled
+  } catch (error) {
+
+    console.error('请求失败:', error)
   } finally {
     nicknameLoading.value = false
   }
@@ -241,8 +250,9 @@ const handleChangePassword = async () => {
     ElMessage.success('密码修改成功，请重新登录')
     await userStore.logout()
     router.push('/login')
-  } catch {
-    // error handled
+  } catch (error) {
+
+    console.error('请求失败:', error)
   } finally {
     pwdLoading.value = false
   }
@@ -267,8 +277,9 @@ const loadStats = async () => {
   try {
     const res = await getUserStats()
     Object.assign(stats, res.data)
-  } catch {
-    // use defaults
+  } catch (error) {
+
+    console.error('请求失败:', error)
   } finally {
     statsLoading.value = false
   }

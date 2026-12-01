@@ -98,7 +98,7 @@ ai-drawing-platform/
 | `t_user_settings` | AI 设置表 | user_id, api_url, api_key, default_* 参数 |
 | `t_style_template` | 风格模板表 | id, user_id, name, prompt, negative_prompt |
 
-## API 端点（22个，100% 兼容原 Express API）
+## API 端点（24个，兼容原 Express API 并补充双 Token 端点）
 
 统一响应格式: `{ code: 200, message: "...", data: {...} }`
 
@@ -107,6 +107,8 @@ ai-drawing-platform/
 |------|------|------|------|
 | POST | `/login` | 用户登录 | 否 |
 | POST | `/register` | 用户注册 | 否 |
+| POST | `/refresh` | 用 Refresh Token 换取新 Access Token | 否 |
+| POST | `/logout` | 登出（Access + Refresh Token 加入黑名单） | 是 |
 | GET | `/userinfo` | 获取当前用户信息 | 是 |
 | PUT | `/password` | 修改密码 | 是 |
 

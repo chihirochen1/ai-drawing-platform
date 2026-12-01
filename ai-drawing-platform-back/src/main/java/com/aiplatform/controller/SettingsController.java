@@ -71,7 +71,7 @@ public class SettingsController {
      */
     @PutMapping("/templates/{id}")
     public Result<Map<String, Object>> updateTemplate(@PathVariable("id") String templateId,
-                                                       @RequestBody TemplateRequest request) {
+                                                       @Valid @RequestBody TemplateRequest request) {
         String userId = AuthInterceptor.getCurrentUserId();
         Map<String, Object> data = settingsService.updateTemplate(userId, templateId, request);
         return Result.ok("模板更新成功", data);

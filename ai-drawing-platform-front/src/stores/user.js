@@ -7,7 +7,15 @@ import { getItem, setItem, setRemember, clear as clearAuth } from '@/utils/auth-
 export const useUserStore = defineStore('user', () => {
   // ===== 状态 =====
   const token = ref(getItem('token') || '')
-  const userInfo = ref(JSON.parse(getItem('userInfo') || 'null'))
+  // 存储可能被破坏，安全解析避免 store 创建时抛异常导致白屏
+  const parseUserInfo = () => {
+    try {
+      return JSON.parse(getItem('userInfo') || 'null')
+    } catch {
+      return null
+    }
+  }
+  const userInfo = ref(parseUserInfo())
 
   // ===== 计算属性 =====
   const isLoggedIn = computed(() => !!token.value)

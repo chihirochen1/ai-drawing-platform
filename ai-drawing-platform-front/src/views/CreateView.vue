@@ -199,7 +199,7 @@ export default { name: 'CreateView' }
 </script>
 
 <script setup>
-import { ref, onMounted, onUnmounted, onDeactivated } from 'vue'
+import { ref, onMounted, onUnmounted, onDeactivated, onActivated } from 'vue'
 import { useRoute } from 'vue-router'
 import { useAiSettingsStore } from '@/stores/aiSettings'
 import { generateImage, getTaskStatus, getWorkDetail, createWork, updateWork } from '@/api/works'
@@ -246,15 +246,31 @@ const POLL_MAX_DURATION = 10 * 60 * 1000  // 最长轮询 10 分钟
 
 // ===== 初始化默认参数 =====
 const route = useRoute()
+let firstActivated = true
 
-onMounted(async () => {
-  await aiStore.loadSettings()
+// 从 AI 设置同步默认参数
+const applySettings = () => {
   const s = aiStore.settings
   if (s.defaultWidth) width.value = s.defaultWidth
   if (s.defaultHeight) height.value = s.defaultHeight
   if (s.defaultSteps) steps.value = s.defaultSteps
   if (s.defaultStrength) strength.value = s.defaultStrength
   if (s.defaultModel) model.value = s.defaultModel
+}
+
+// keep-alive 缓存页面，回到创作页时重新读取设置，避免改了默认值不生效
+onActivated(async () => {
+  if (firstActivated) {
+    firstActivated = false
+    return  // 首次由 onMounted 处理（含 editId 回填）
+  }
+  await aiStore.loadSettings()
+  applySettings()
+})
+
+onMounted(async () => {
+  await aiStore.loadSettings()
+  applySettings()
 
   // "重新生成"入口：从原作品回填提示词与生成参数
   const editId = route.query.editId
@@ -469,8 +485,9 @@ const handleSaveDraft = async () => {
       generatedWorkId.value = res.data.id
       ElMessage.success('草稿保存成功')
     }
-  } catch {
-    // 错误已在拦截器中处理
+  } catch (error) {
+
+    console.error('请求失败:', error)
   }
 }
 
@@ -498,8 +515,9 @@ const handlePublish = async () => {
       generatedWorkId.value = res.data.id
     }
     ElMessage.success('作品发布成功！已同步到作品广场')
-  } catch {
-    // 错误已在拦截器中处理
+  } catch (error) {
+
+    console.error('请求失败:', error)
   }
 }
 </script>

@@ -167,7 +167,6 @@ import {
 } from '@/api/works'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Refresh, Edit, Delete, CloseBold, Picture, Upload } from '@element-plus/icons-vue'
-import WorkCard from '@/components/WorkCard.vue'
 import Pagination from '@/components/Pagination.vue'
 import ImagePreview from '@/components/ImagePreview.vue'
 import LoadingSpinner from '@/components/LoadingSpinner.vue'
@@ -276,8 +275,9 @@ const handleSaveEdit = async () => {
     ElMessage.success('修改保存成功')
     editVisible.value = false
     fetchWorks()
-  } catch {
-    // error handled
+  } catch (error) {
+
+    console.error('请求失败:', error)
   }
 }
 
@@ -287,8 +287,9 @@ const handleDelete = async (work) => {
     await deleteWork(work.id)
     ElMessage.success('删除成功')
     fetchWorks()
-  } catch {
-    // error handled
+  } catch (error) {
+
+    console.error('请求失败:', error)
   }
 }
 
@@ -300,8 +301,9 @@ const handleBatchDelete = async () => {
     ElMessage.success('批量删除成功')
     selectedIds.value = []
     fetchWorks()
-  } catch {
-    // cancelled or error
+  } catch (error) {
+
+    console.error('请求失败:', error)
   }
 }
 
@@ -311,8 +313,9 @@ const handlePublish = async (work) => {
     await publishWork(work.id)
     ElMessage.success('发布成功')
     fetchWorks()
-  } catch {
-    // error handled
+  } catch (error) {
+
+    console.error('请求失败:', error)
   }
 }
 
@@ -322,8 +325,9 @@ const handleUnpublish = async (work) => {
     await unpublishWork(work.id)
     ElMessage.success('已取消发布')
     fetchWorks()
-  } catch {
-    // error handled
+  } catch (error) {
+
+    console.error('请求失败:', error)
   }
 }
 
