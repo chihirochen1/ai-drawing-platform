@@ -12,9 +12,10 @@ spring:
 
   # 邮件服务（QQ邮箱 SMTP）：真实发送需配置 MAIL_USERNAME 与 MAIL_PASSWORD 环境变量
   mail:
-    host: smtp.qq.com
-    port: 465
-    protocol: smtps
+    # 默认 QQ 邮箱，其他服务商通过环境变量覆盖（163: smtp.163.com，Gmail: smtp.gmail.com）
+    host: ${MAIL_HOST:smtp.qq.com}
+    port: ${MAIL_PORT:465}
+    protocol: ${MAIL_PROTOCOL:smtps}
     username: ${MAIL_USERNAME:}
     password: ${MAIL_PASSWORD:}
     properties:
@@ -22,9 +23,11 @@ spring:
         smtp:
           auth: true
           ssl:
-            enable: true
+            enable: ${MAIL_SSL_ENABLE:true}
+          starttls:
+            enable: ${MAIL_STARTTLS_ENABLE:false}
           socketFactory:
-            port: 465
+            port: ${MAIL_PORT:465}
             class: javax.net.ssl.SSLSocketFactory
   # Jackson JSON序列化配置
   jackson:

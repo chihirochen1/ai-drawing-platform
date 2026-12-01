@@ -163,9 +163,23 @@ POST /api/works/generate → 立即返回 { taskId }
 ### 邮箱注册
 - 注册流程：填写邮箱 → 获取验证码 → 提交邮箱 + 验证码 + 昵称 + 密码；**邮箱即登录账号**。
 - 验证码存 Redis，5 分钟有效、单次使用；同一邮箱 60 秒内不可重复发送。
-- 邮件服务：使用 QQ 邮箱 SMTP，需在部署环境设置两个环境变量：
-  - `MAIL_USERNAME`：发件邮箱地址（如 `xxx@qq.com`）
-  - `MAIL_PASSWORD`：QQ 邮箱 SMTP **授权码**（不是登录密码，在 QQ 邮箱「设置 → 账户 → POP3/SMTP服务」里生成）
+- **注册邮箱不限服务商**：QQ / 163 / Gmail / 企业邮箱都能注册收验证码，只校验邮箱格式。
+- **发件邮箱**通过环境变量配置，默认 QQ：
+
+| 环境变量 | 说明 | 默认值 |
+|---|---|---|
+| `MAIL_USERNAME` | 发件邮箱地址 | 空（开发模式） |
+| `MAIL_PASSWORD` | SMTP 授权码（不是登录密码） | 空 |
+| `MAIL_HOST` | SMTP 服务器 | `smtp.qq.com` |
+| `MAIL_PORT` | SMTP 端口 | `465` |
+| `MAIL_PROTOCOL` | `smtps`(SSL) / `smtp`(STARTTLS) | `smtps` |
+
+常见发件邮箱配置：
+- QQ：`MAIL_HOST=smtp.qq.com`、`MAIL_PORT=465`（授权码在 QQ 邮箱「设置 → 账户 → POP3/SMTP服务」生成）
+- 163：`MAIL_HOST=smtp.163.com`、`MAIL_PORT=465`（授权码在 163 邮箱「设置 → POP3/SMTP/IMAP」生成）
+- Gmail：`MAIL_HOST=smtp.gmail.com`、`MAIL_PORT=465`（需用 Google 应用专用密码）
+- Outlook：`MAIL_HOST=smtp.office365.com`、`MAIL_PORT=587`、`MAIL_PROTOCOL=smtp`，另外需把配置里的 `socketFactory` 相关两行注释掉（Outlook 用 STARTTLS 而非 SSL）
+
 - 未设置 `MAIL_USERNAME` 时进入开发模式：验证码只打印在后端日志里，不真实发信，便于本地测试。
 
 ### 分布式限流
