@@ -21,7 +21,6 @@
             </el-avatar>
           </el-upload>
           <h3 class="user-name">{{ userStore.nickname }}</h3>
-          <p class="user-id">{{ shortId(userStore.userInfo?.id) }}</p>
         </div>
 
         <div class="card-body">
@@ -179,12 +178,6 @@ const passwordRules = {
 const formatDate = (dateStr) => {
   if (!dateStr) return '-'
   return new Date(dateStr).toLocaleDateString('zh-CN')
-}
-
-const shortId = (id) => {
-  if (!id) return '-'
-  if (id.length <= 16) return id
-  return id.slice(0, 8) + '···' + id.slice(-4)
 }
 
 // 修改头像
@@ -346,12 +339,6 @@ onMounted(() => {
     margin: 12px 0 6px;
   }
 
-  .user-id {
-    font-size: 11px;
-    color: rgba(255, 255, 255, 0.6);
-    font-family: monospace;
-    letter-spacing: 0.5px;
-  }
 }
 
 .card-body {
