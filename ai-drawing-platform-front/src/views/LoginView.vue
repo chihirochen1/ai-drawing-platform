@@ -9,7 +9,8 @@
         <!-- Logo / 头部 -->
         <div class="login-header">
           <h1>Welcome !</h1>
-          <p>请登录以继续使用 AI Drawing</p>
+          <!-- 注册页不显示副标题，用空段落保持标题与 Tab 的间距稳定 -->
+          <p>{{ activeTab === 'login' ? '请登录以继续使用 AI Drawing' : '' }}</p>
         </div>
 
         <!-- 登录/注册标签切换 -->
