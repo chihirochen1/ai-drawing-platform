@@ -177,7 +177,9 @@ const passwordRules = {
 // ===== 方法 =====
 const formatDate = (dateStr) => {
   if (!dateStr) return '-'
-  return new Date(dateStr).toLocaleDateString('zh-CN')
+  const d = new Date(dateStr)
+  if (Number.isNaN(d.getTime())) return '-'
+  return d.toLocaleDateString('zh-CN')
 }
 
 // 修改头像

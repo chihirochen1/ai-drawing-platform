@@ -239,7 +239,9 @@ const toggleSelect = (id, checked) => {
 
 const formatDate = (dateStr) => {
   if (!dateStr) return ''
-  return new Date(dateStr).toLocaleDateString('zh-CN')
+  const d = new Date(dateStr)
+  if (Number.isNaN(d.getTime())) return ''
+  return d.toLocaleDateString('zh-CN')
 }
 
 const onImageError = (workId) => {
