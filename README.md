@@ -158,7 +158,7 @@ POST /api/works/generate → 立即返回 { taskId }
 - **Refresh Token**: 7 天有效期，支持无感刷新
 - 登出时 Token 加入 Redis 黑名单
 - 密码使用 BCrypt 加密存储
-- **密码重置**：当前未开放自助重置（前端登录页提示联系管理员）。已登录用户可通过 `PUT /api/auth/password` 修改密码。若需自助重置，需接入邮件/短信服务后新增重置接口。
+- **密码重置**：登录页「忘记密码」支持自助重置——填注册邮箱 → 获取验证码 → 设置新密码（`POST /api/auth/reset-password`）。已登录用户也可通过 `PUT /api/auth/password` 改密。
 
 ### 邮箱注册
 - 注册流程：填写邮箱 → 获取验证码 → 提交邮箱 + 验证码 + 昵称 + 密码；**邮箱即登录账号**。
@@ -181,6 +181,7 @@ POST /api/works/generate → 立即返回 { taskId }
 - Outlook：`MAIL_HOST=smtp.office365.com`、`MAIL_PORT=587`、`MAIL_PROTOCOL=smtp`，另外需把配置里的 `socketFactory` 相关两行注释掉（Outlook 用 STARTTLS 而非 SSL）
 
 - 未设置 `MAIL_USERNAME` 时进入开发模式：验证码只打印在后端日志里，不真实发信，便于本地测试。
+- 验证码同时用于注册和重置密码；同一邮箱 60 秒内只能发一次。
 
 ### 分布式限流
 - IP 维度: 60 次/分钟

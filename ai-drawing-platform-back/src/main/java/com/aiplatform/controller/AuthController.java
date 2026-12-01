@@ -6,6 +6,7 @@ import com.aiplatform.common.Result;
 import com.aiplatform.dto.LoginRequest;
 import com.aiplatform.dto.PasswordChangeRequest;
 import com.aiplatform.dto.RegisterRequest;
+import com.aiplatform.dto.ResetPasswordRequest;
 import com.aiplatform.security.AuthInterceptor;
 import com.aiplatform.service.AuthService;
 import com.aiplatform.service.EmailCodeService;
@@ -74,6 +75,18 @@ public class AuthController {
     public Result<Map<String, Object>> register(@Valid @RequestBody RegisterRequest request) {
         Map<String, Object> data = authService.register(request);
         return Result.ok("注册成功", data);
+    }
+
+    /**
+     * 忘记密码：凭邮箱验证码重置密码
+     */
+    @NoAuth
+    @RateLimit(key = "reset-password", limit = 10, window = 60, type = RateLimit.LimitType.IP,
+               message = "重置密码请求过于频繁")
+    @PostMapping("/reset-password")
+    public Result<Void> resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
+        authService.resetPassword(request);
+        return Result.ok("密码重置成功");
     }
 
     /**

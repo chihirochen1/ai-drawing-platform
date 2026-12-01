@@ -6,8 +6,11 @@ export const login = (data) => request.post('/auth/login', data)
 // 用户注册（邮箱即账号，需邮箱验证码）
 export const register = (data) => request.post('/auth/register', data)
 
-// 发送注册邮箱验证码
+// 发送邮箱验证码（注册与重置密码共用）
 export const sendRegisterCode = (email) => request.post('/auth/send-code', { email })
+
+// 凭邮箱验证码重置密码
+export const resetPassword = (data) => request.post('/auth/reset-password', data)
 
 // 刷新令牌（使用refreshToken获取新的accessToken）
 export const refreshToken = (data) => request.post('/auth/refresh', data)

@@ -4,6 +4,7 @@ import com.aiplatform.common.BusinessException;
 import com.aiplatform.dto.LoginRequest;
 import com.aiplatform.dto.PasswordChangeRequest;
 import com.aiplatform.dto.RegisterRequest;
+import com.aiplatform.dto.ResetPasswordRequest;
 import com.aiplatform.entity.User;
 import com.aiplatform.mapper.UserMapper;
 import com.aiplatform.security.JwtUtil;
@@ -199,6 +200,26 @@ public class AuthService {
         user.setPassword(passwordEncoder.encode(request.getNewPassword()));
         user.setUpdatedAt(LocalDateTime.now());
         userMapper.updateById(user);
+    }
+
+    /**
+     * 忘记密码：凭邮箱验证码重置密码
+     */
+    public void resetPassword(ResetPasswordRequest request) {
+        // 先校验验证码（通过后立即失效）
+        emailCodeService.verifyCode(request.getEmail(), request.getCode());
+
+        User user = userMapper.selectOne(
+                new LambdaQueryWrapper<User>().eq(User::getUsername, request.getEmail()));
+        if (user == null) {
+            throw BusinessException.notFound("该邮箱尚未注册");
+        }
+
+        user.setPassword(passwordEncoder.encode(request.getNewPassword()));
+        user.setUpdatedAt(LocalDateTime.now());
+        userMapper.updateById(user);
+        // 密码已改，清掉用户信息缓存
+        cacheService.deleteCache("user:" + user.getId());
     }
 
     /**

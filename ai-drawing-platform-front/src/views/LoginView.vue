@@ -253,19 +253,27 @@
     <el-dialog v-model="showForgotDialog" title="忘记密码" width="400px" :close-on-click-modal="false">
       <el-form :model="forgotForm" label-position="top">
         <el-form-item label="请输入注册时使用的邮箱">
-          <el-input v-model="forgotForm.username" placeholder="请输入邮箱" />
+          <el-input v-model="forgotForm.email" placeholder="请输入邮箱" />
         </el-form-item>
-        <el-alert
-          v-if="forgotMsg"
-          :title="forgotMsg"
-          type="info"
-          :closable="false"
-          style="margin-bottom: 8px"
-        />
+        <el-form-item label="验证码">
+          <el-input v-model="forgotForm.code" placeholder="请输入验证码" maxlength="6">
+            <template #append>
+              <el-button
+                :disabled="forgotCountdown > 0 || forgotSending"
+                @click="handleSendForgotCode"
+              >
+                {{ forgotCountdown > 0 ? `${forgotCountdown}s` : (forgotSending ? '发送中' : '获取验证码') }}
+              </el-button>
+            </template>
+          </el-input>
+        </el-form-item>
+        <el-form-item label="新密码">
+          <el-input v-model="forgotForm.newPassword" type="password" show-password placeholder="至少6位" />
+        </el-form-item>
       </el-form>
       <template #footer>
         <el-button @click="showForgotDialog = false">取消</el-button>
-        <el-button type="primary" @click="handleForgot">重置密码</el-button>
+        <el-button type="primary" :loading="forgotLoading" @click="handleForgot">重置密码</el-button>
       </template>
     </el-dialog>
 
@@ -280,7 +288,7 @@
 import { ref, reactive, onMounted, onUnmounted, nextTick, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useUserStore } from '@/stores/user'
-import { sendRegisterCode } from '@/api/auth'
+import { sendRegisterCode, resetPassword } from '@/api/auth'
 import { ElMessage } from 'element-plus'
 import { View, Hide } from '@element-plus/icons-vue'
 
@@ -294,7 +302,10 @@ const registerLoading = ref(false)
 const loginSubmitted = ref(false)
 const registerSubmitted = ref(false)
 const showForgotDialog = ref(false)
-const forgotMsg = ref('')
+const forgotLoading = ref(false)
+const forgotSending = ref(false)
+const forgotCountdown = ref(0)
+let forgotTimer = null
 
 // ===== 焦点状态（浮动标签） =====
 const loginFocus = reactive({ username: false, password: false })
@@ -326,7 +337,9 @@ const registerForm = reactive({
 })
 
 const forgotForm = reactive({
-  username: ''
+  email: '',
+  code: '',
+  newPassword: ''
 })
 
 // ===== Canvas 粒子系统 =====
@@ -489,12 +502,62 @@ const handleRegister = async () => {
 }
 
 // ===== 忘记密码（演示逻辑） =====
-const handleForgot = () => {
-  if (!forgotForm.username) {
-    forgotMsg.value = '请输入邮箱'
+const handleSendForgotCode = async () => {
+  const email = forgotForm.email.trim()
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    ElMessage.warning('请先填写正确的邮箱')
     return
   }
-  forgotMsg.value = '当前版本未开放密码重置功能，请联系管理员处理。'
+  forgotSending.value = true
+  try {
+    await sendRegisterCode(email)
+    ElMessage.success('验证码已发送，请查收邮件')
+    forgotCountdown.value = 60
+    forgotTimer = setInterval(() => {
+      forgotCountdown.value--
+      if (forgotCountdown.value <= 0) {
+        clearInterval(forgotTimer)
+        forgotTimer = null
+      }
+    }, 1000)
+  } catch {
+    // 错误已在拦截器中处理
+  } finally {
+    forgotSending.value = false
+  }
+}
+
+const handleForgot = async () => {
+  const email = forgotForm.email.trim()
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    ElMessage.warning('请输入正确的邮箱')
+    return
+  }
+  if (forgotForm.code.trim().length !== 6) {
+    ElMessage.warning('请输入6位验证码')
+    return
+  }
+  if (forgotForm.newPassword.length < 6) {
+    ElMessage.warning('新密码不能少于6位')
+    return
+  }
+  forgotLoading.value = true
+  try {
+    await resetPassword({
+      email,
+      code: forgotForm.code.trim(),
+      newPassword: forgotForm.newPassword
+    })
+    ElMessage.success('密码重置成功，请用新密码登录')
+    showForgotDialog.value = false
+    forgotForm.email = ''
+    forgotForm.code = ''
+    forgotForm.newPassword = ''
+  } catch {
+    // 错误已在拦截器中处理
+  } finally {
+    forgotLoading.value = false
+  }
 }
 
 // ===== 清除校验状态 =====
@@ -515,6 +578,10 @@ onUnmounted(() => {
   if (codeTimer) {
     clearInterval(codeTimer)
     codeTimer = null
+  }
+  if (forgotTimer) {
+    clearInterval(forgotTimer)
+    forgotTimer = null
   }
 })
 </script>
