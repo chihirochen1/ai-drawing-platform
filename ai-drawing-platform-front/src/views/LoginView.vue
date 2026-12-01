@@ -17,7 +17,7 @@
         <el-tabs v-model="activeTab" class="login-tabs" :stretch="true">
           <el-tab-pane label="登录" name="login">
             <form class="login-form" @submit.prevent="handleLogin">
-              <!-- 邮箱/账号 -->
+              <!-- 邮箱 -->
               <div
                 class="form-field"
                 :class="{
@@ -33,9 +33,9 @@
                   @focus="loginFocus.username = true"
                   @blur="loginFocus.username = false"
                 />
-                <label for="login-username">账号</label>
+                <label for="login-username">邮箱</label>
                 <span v-if="loginSubmitted && !loginForm.username" class="error-message">
-                  请输入账号
+                  请输入邮箱
                 </span>
               </div>
 
@@ -246,16 +246,14 @@
             </form>
           </el-tab-pane>
         </el-tabs>
-
-        <!-- 社交账号登录 -->
       </div>
     </div>
 
     <!-- 忘记密码弹窗 -->
     <el-dialog v-model="showForgotDialog" title="忘记密码" width="400px" :close-on-click-modal="false">
       <el-form :model="forgotForm" label-position="top">
-        <el-form-item label="请输入注册时使用的账号">
-          <el-input v-model="forgotForm.username" placeholder="请输入账号" />
+        <el-form-item label="请输入注册时使用的邮箱">
+          <el-input v-model="forgotForm.username" placeholder="请输入邮箱" />
         </el-form-item>
         <el-alert
           v-if="forgotMsg"
@@ -493,7 +491,7 @@ const handleRegister = async () => {
 // ===== 忘记密码（演示逻辑） =====
 const handleForgot = () => {
   if (!forgotForm.username) {
-    forgotMsg.value = '请输入账号'
+    forgotMsg.value = '请输入邮箱'
     return
   }
   forgotMsg.value = '当前版本未开放密码重置功能，请联系管理员处理。'
