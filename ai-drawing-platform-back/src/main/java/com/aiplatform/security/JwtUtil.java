@@ -39,10 +39,19 @@ public class JwtUtil {
     private String issuer;
 
     public JwtUtil(@Value("${jwt.secret}") String secret) {
-        // 使用HMAC-SHA256签名算法，密钥至少需要256位（32字节）
-        // 如果配置的密钥不足32字节，右侧补0
-        String key = secret.length() >= 32 ? secret : String.format("%-32s", secret).replace(' ', '0');
-        this.secretKey = Keys.hmacShaKeyFor(key.getBytes(StandardCharsets.UTF_8));
+        // 拒绝空密钥或短密钥：HMAC-SHA256 需要至少 256 位（32 字节）密钥。
+        // 绝不能把空串/短串补 0 凑长度——那会产生所有实例共用的可预测密钥，
+        // 攻击者可自行签发任意用户的 token，等于完全绕过认证。
+        if (secret == null || secret.trim().isEmpty()) {
+            throw new IllegalStateException(
+                    "JWT 密钥不能为空：请通过环境变量 JWT_SECRET 配置至少 32 字符的安全密钥");
+        }
+        byte[] keyBytes = secret.getBytes(StandardCharsets.UTF_8);
+        if (keyBytes.length < 32) {
+            throw new IllegalStateException(
+                    "JWT 密钥长度不足：当前 " + keyBytes.length + " 字节，至少需要 32 字节");
+        }
+        this.secretKey = Keys.hmacShaKeyFor(keyBytes);
     }
 
     /**

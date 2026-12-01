@@ -26,7 +26,8 @@ oss:
   bucket-name: ${OSS_BUCKET_NAME:ai-drawing-platform-prod}
 
 jwt:
-  secret: ${JWT_SECRET:}
+  # 无默认值：环境变量缺失时直接启动失败，杜绝空密钥被补成可预测值
+  secret: ${JWT_SECRET}
 
 logging:
   level:

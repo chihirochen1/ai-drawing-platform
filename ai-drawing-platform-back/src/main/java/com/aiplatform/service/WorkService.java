@@ -10,6 +10,7 @@ import com.aiplatform.entity.WorkLike;
 import com.aiplatform.mapper.UserMapper;
 import com.aiplatform.mapper.WorkLikeMapper;
 import com.aiplatform.mapper.WorkMapper;
+import com.aiplatform.security.AuthInterceptor;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -58,12 +59,28 @@ public class WorkService {
     public PageResult<Map<String, Object>> getWorks(int page, int pageSize, String keyword,
                                                       String sort, String style, String userId,
                                                       String status) {
-        // 缓存Key必须包含全部查询参数，否则不同筛选条件会命中同一份缓存
+        // 权限收敛：列表接口是公开的，只有"本人查看自己的非公开作品"才允许。
+        // 匿名或跨用户请求一律降级为只看 published，防止拖库他人草稿。
+        String currentUserId = AuthInterceptor.getCurrentUserId();
+        boolean isOwnPrivateQuery = userId != null && !userId.isEmpty()
+                && userId.equals(currentUserId)
+                && status != null && !"published".equals(status);
+
+        String effectiveStatus;
+        if (!isOwnPrivateQuery) {
+            effectiveStatus = "published";
+            // 跨用户请求按 userId 筛选时仍可见其已发布作品，保留 userId；
+            // 但匿名请求若想借 userId+status 绕过，status 已被强制 published。
+        } else {
+            effectiveStatus = status;
+        }
+
+        // 缓存Key必须包含降级后的全部查询参数，否则匿名请求与本人请求会共用缓存
         String cacheKey = "work:page:" + page + ":" + pageSize + ":" + keyword + ":"
-                + sort + ":" + style + ":" + userId + ":" + status;
+                + sort + ":" + style + ":" + userId + ":" + effectiveStatus;
 
         return cacheService.getWithCacheAside(cacheKey, 300, PageResult.class,
-                () -> queryWorks(page, pageSize, keyword, sort, style, userId, status));
+                () -> queryWorks(page, pageSize, keyword, sort, style, userId, effectiveStatus));
     }
 
     /**

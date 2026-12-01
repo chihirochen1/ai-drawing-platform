@@ -54,14 +54,33 @@ public class AuthInterceptor implements HandlerInterceptor {
         HandlerMethod handlerMethod = (HandlerMethod) handler;
 
         // 检查是否有 @NoAuth 注解（标记为公共接口）
-        if (handlerMethod.hasMethodAnnotation(NoAuth.class) ||
-            handlerMethod.getBeanType().isAnnotationPresent(NoAuth.class)) {
-            return true;
-        }
+        boolean isPublic = handlerMethod.hasMethodAnnotation(NoAuth.class) ||
+                handlerMethod.getBeanType().isAnnotationPresent(NoAuth.class);
 
         // 提取并验证Token
         String authHeader = request.getHeader("Authorization");
         String token = JwtUtil.extractToken(authHeader);
+
+        if (isPublic) {
+            // 公开接口：无 token 也放行；但带 token 时尝试解析，
+            // 让 Service 层能识别当前用户（如作品列表区分"看自己草稿"与"看广场"）。
+            // 解析失败不阻断请求——公开接口本就允许匿名访问。
+            if (token != null && !tokenBlacklistService.isBlacklisted(token)) {
+                try {
+                    var claims = jwtUtil.parseToken(token);
+                    if ("access".equals(claims.get("type", String.class))) {
+                        Map<String, Object> userInfo = new ConcurrentHashMap<>();
+                        userInfo.put("userId", claims.get("userId", String.class));
+                        userInfo.put("username", claims.get("username", String.class));
+                        userInfo.put("token", token);
+                        currentUserHolder.set(userInfo);
+                    }
+                } catch (Exception ignored) {
+                    // 公开接口对无效 token 保持匿名放行
+                }
+            }
+            return true;
+        }
 
         if (token == null) {
             response.setStatus(401);
