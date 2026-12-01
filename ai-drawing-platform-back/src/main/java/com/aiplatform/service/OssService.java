@@ -77,8 +77,25 @@ public class OssService {
         try {
             log.info("从外部URL拉取图片: {}", externalUrl);
 
-            // 1. 从外部URL下载图片
-            URL url = URI.create(externalUrl).toURL();
+            // 1. 从外部URL下载图片（SSRF 防护：只允许 http(s)，禁止私网/回环地址）
+            URI uri = URI.create(externalUrl);
+            String scheme = uri.getScheme();
+            if (scheme == null || !("http".equalsIgnoreCase(scheme) || "https".equalsIgnoreCase(scheme))) {
+                throw BusinessException.badRequest("不支持的图片URL协议");
+            }
+            String host = uri.getHost();
+            if (host == null || host.isEmpty()) {
+                throw BusinessException.badRequest("图片URL缺少主机名");
+            }
+            // 解析为 IP 后判断是否为内网地址（AI API 返回的是公网图片链接）
+            java.net.InetAddress[] addresses = java.net.InetAddress.getAllByName(host);
+            for (java.net.InetAddress addr : addresses) {
+                if (addr.isSiteLocalAddress() || addr.isLoopbackAddress()
+                        || addr.isLinkLocalAddress() || addr.isAnyLocalAddress()) {
+                    throw BusinessException.badRequest("禁止访问内网图片地址");
+                }
+            }
+            URL url = uri.toURL();
             URLConnection conn = url.openConnection();
             conn.setConnectTimeout(10000);
             conn.setReadTimeout(30000);
@@ -90,9 +107,9 @@ public class OssService {
                 throw BusinessException.badRequest("下载的不是有效图片: " + contentType);
             }
 
-            // 3. 读取图片字节（在try之外也需要，用于本地回退）
+            // 3. 读取图片字节（限制最大 20MB，防止恶意大响应撑爆内存）
             try (InputStream inputStream = conn.getInputStream()) {
-                imageBytes = inputStream.readAllBytes();
+                imageBytes = readLimited(inputStream, 20 * 1024 * 1024);
             }
 
             // 4. 尝试上传到OSS
@@ -134,6 +151,24 @@ public class OssService {
             log.warn("回退使用原始URL（可能过期）: {}", externalUrl);
             return externalUrl;
         }
+    }
+
+    /**
+     * 带上限地读取输入流，防止超大响应耗尽内存
+     */
+    private byte[] readLimited(InputStream in, int maxBytes) throws java.io.IOException {
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+        byte[] buf = new byte[8192];
+        int total = 0;
+        int n;
+        while ((n = in.read(buf)) != -1) {
+            total += n;
+            if (total > maxBytes) {
+                throw BusinessException.badRequest("图片文件过大");
+            }
+            out.write(buf, 0, n);
+        }
+        return out.toByteArray();
     }
 
     /**

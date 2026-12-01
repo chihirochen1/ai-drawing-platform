@@ -59,6 +59,10 @@ public class WorkService {
     public PageResult<Map<String, Object>> getWorks(int page, int pageSize, String keyword,
                                                       String sort, String style, String userId,
                                                       String status) {
+        // 分页参数钳制：负数会生成非法 LIMIT，超大值会一次拉全表
+        final int safePage = Math.max(1, page);
+        final int safePageSize = Math.min(100, Math.max(1, pageSize));
+
         // 权限收敛：列表接口是公开的，只有"本人查看自己的非公开作品"才允许。
         // 匿名或跨用户请求一律降级为只看 published，防止拖库他人草稿。
         String currentUserId = AuthInterceptor.getCurrentUserId();
@@ -76,11 +80,11 @@ public class WorkService {
         }
 
         // 缓存Key必须包含降级后的全部查询参数，否则匿名请求与本人请求会共用缓存
-        String cacheKey = "work:page:" + page + ":" + pageSize + ":" + keyword + ":"
+        String cacheKey = "work:page:" + safePage + ":" + safePageSize + ":" + keyword + ":"
                 + sort + ":" + style + ":" + userId + ":" + effectiveStatus;
 
         return cacheService.getWithCacheAside(cacheKey, 300, PageResult.class,
-                () -> queryWorks(page, pageSize, keyword, sort, style, userId, effectiveStatus));
+                () -> queryWorks(safePage, safePageSize, keyword, sort, style, userId, effectiveStatus));
     }
 
     /**
@@ -129,9 +133,19 @@ public class WorkService {
         Page<Work> pageObj = new Page<>(page, pageSize);
         IPage<Work> result = workMapper.selectPage(pageObj, wrapper);
 
-        // 关联用户信息（nickname, avatar）
+        // 批量预取作者信息，避免每条作品查一次用户表（N+1）
+        List<String> authorIds = result.getRecords().stream()
+                .map(Work::getUserId)
+                .filter(id -> id != null && !id.isEmpty())
+                .distinct()
+                .toList();
+        Map<String, User> authorMap = authorIds.isEmpty()
+                ? Map.of()
+                : userMapper.selectBatchIds(authorIds).stream()
+                        .collect(Collectors.toMap(User::getId, u -> u, (a, b) -> a));
+
         List<Map<String, Object>> list = result.getRecords().stream()
-                .map(this::toWorkVO)
+                .map(w -> toWorkVO(w, authorMap))
                 .collect(Collectors.toList());
 
         return new PageResult<>(list, result.getTotal(), page, pageSize);
@@ -149,18 +163,22 @@ public class WorkService {
         Map<String, Object> vo = cacheService.getWithCacheAside(cacheKey, 120, Map.class,
                 () -> loadWorkDetail(workId));
 
-        // 浏览量是写操作，必须每次落到DB，不能直接吃缓存里的旧值；
-        // 更新后同步回缓存，避免后续请求拿到过期的 views
+        // 浏览量是写操作，必须每次落到DB。用原子自增避免并发丢失更新，
+        // 也避免整实体 updateById 覆盖并发期间其他请求对标题/状态的修改。
         Work work = workMapper.selectById(workId);
-        if (work != null) {
-            int newViews = (work.getViews() == null ? 0 : work.getViews()) + 1;
-            work.setViews(newViews);
-            workMapper.updateById(work);
-            vo.put("views", newViews);
-            cacheService.setCache(cacheKey, vo, 120);
-            // totalViews 是作者统计数据，需失效
-            cacheService.deleteCache("user:stats:" + work.getUserId());
+        if (work == null) {
+            // 缓存命中但作品已被删除 → 清掉陈旧缓存并报错（M2）
+            cacheService.deleteCache(cacheKey);
+            throw BusinessException.notFound("作品不存在");
         }
+        // 先原子 +1 再读回最新值，保证返回给前端的 views 准确
+        workMapper.incrementViews(workId);
+        Work refreshed = workMapper.selectById(workId);
+        int newViews = refreshed != null && refreshed.getViews() != null ? refreshed.getViews() : 1;
+        vo.put("views", newViews);
+        cacheService.setCache(cacheKey, vo, 120);
+        // totalViews 是作者统计数据，需失效
+        cacheService.deleteCache("user:stats:" + work.getUserId());
 
         return vo;
     }
@@ -251,6 +269,7 @@ public class WorkService {
      * 删除作品（含所有权验证）
      * 与原Express DELETE /api/works/:id 逻辑完全对齐
      */
+    @Transactional
     public void deleteWork(String workId, String userId) {
         Work work = workMapper.selectById(workId);
         if (work == null) {
@@ -298,6 +317,10 @@ public class WorkService {
 
         cacheService.deleteByPattern("work:page:*");
         cacheService.deleteCache("user:stats:" + userId);
+        // 逐个清掉被删作品的详情缓存，避免 120s 内还能读到已删除作品
+        for (String id : toDelete) {
+            cacheService.deleteCache("work:detail:" + id);
+        }
     }
 
     /**
@@ -357,6 +380,7 @@ public class WorkService {
         WorkLike existing = workLikeMapper.selectOne(query);
 
         boolean isLiked;
+        int delta;
         if (existing == null) {
             // 点赞
             WorkLike like = new WorkLike();
@@ -364,21 +388,23 @@ public class WorkService {
             like.setUserId(userId);
             like.setCreatedAt(LocalDateTime.now());
             workLikeMapper.insert(like);
-
-            work.setLikes((work.getLikes() == null ? 0 : work.getLikes()) + 1);
             isLiked = true;
+            delta = 1;
         } else {
             // 取消点赞
             WorkLike toDelete = new WorkLike();
             toDelete.setWorkId(workId);
             toDelete.setUserId(userId);
             workLikeMapper.delete(toDelete);
-
-            work.setLikes(Math.max(0, (work.getLikes() == null ? 1 : work.getLikes()) - 1));
             isLiked = false;
+            delta = -1;
         }
 
-        workMapper.updateById(work);
+        // 原子更新点赞数，避免并发点赞丢失；也不覆盖作者并发修改的其他字段
+        workMapper.incrementLikes(workId, delta);
+        Work refreshed = workMapper.selectById(workId);
+        int newLikes = refreshed != null && refreshed.getLikes() != null ? refreshed.getLikes() : 0;
+
         cacheService.deleteCache("work:detail:" + workId);
         // 点赞数也会出现在列表页（popular 排序依赖 likes），一并失效
         cacheService.deleteByPattern("work:page:*");
@@ -386,7 +412,7 @@ public class WorkService {
         cacheService.deleteCache("user:stats:" + work.getUserId());
 
         Map<String, Object> result = new HashMap<>();
-        result.put("likes", work.getLikes());
+        result.put("likes", newLikes);
         result.put("isLiked", isLiked);
         return result;
     }
@@ -395,6 +421,21 @@ public class WorkService {
      * 将Work实体转换为前端需要的VO（含作者信息）
      */
     private Map<String, Object> toWorkVO(Work work) {
+        // 单条场景：查一次作者即可
+        Map<String, User> authorMap = new HashMap<>();
+        if (work.getUserId() != null) {
+            User author = userMapper.selectById(work.getUserId());
+            if (author != null) {
+                authorMap.put(work.getUserId(), author);
+            }
+        }
+        return toWorkVO(work, authorMap);
+    }
+
+    /**
+     * 列表场景：使用预先批量查询的作者 Map，避免 N+1
+     */
+    private Map<String, Object> toWorkVO(Work work, Map<String, User> authorMap) {
         Map<String, Object> vo = new LinkedHashMap<>();
         vo.put("id", work.getId());
         vo.put("userId", work.getUserId());
@@ -414,15 +455,10 @@ public class WorkService {
         vo.put("createdAt", work.getCreatedAt());
         vo.put("updatedAt", work.getUpdatedAt());
 
-        // 关联作者信息（与原Express逻辑一致：users.find(u => u.id === w.userId)）
-        if (work.getUserId() != null) {
-            User author = userMapper.selectById(work.getUserId());
-            vo.put("authorNickname", author != null ? author.getNickname() : "未知用户");
-            vo.put("authorAvatar", author != null ? author.getAvatar() : "");
-        } else {
-            vo.put("authorNickname", "未知用户");
-            vo.put("authorAvatar", "");
-        }
+        // 关联作者信息（从预取的 Map 中取，避免 N+1）
+        User author = work.getUserId() == null ? null : authorMap.get(work.getUserId());
+        vo.put("authorNickname", author != null ? author.getNickname() : "未知用户");
+        vo.put("authorAvatar", author != null ? author.getAvatar() : "");
 
         return vo;
     }

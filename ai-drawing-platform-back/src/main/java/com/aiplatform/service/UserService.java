@@ -59,6 +59,9 @@ public class UserService {
 
         // 清除用户缓存
         cacheService.deleteCache("user:" + userId);
+        // 作品 VO 内嵌了作者昵称/头像，需一并失效
+        cacheService.deleteByPattern("work:page:*");
+        cacheService.deleteByPattern("work:detail:*");
 
         return toUserVO(user);
     }

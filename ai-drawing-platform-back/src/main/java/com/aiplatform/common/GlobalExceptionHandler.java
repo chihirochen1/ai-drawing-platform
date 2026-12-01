@@ -29,7 +29,8 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(BusinessException.class)
     public ResponseEntity<Result<Void>> handleBusinessException(BusinessException e, HttpServletRequest request) {
         log.warn("业务异常 [{}] {} -> {}", e.getCode(), request.getRequestURI(), e.getMessage());
-        return ResponseEntity.ok(Result.error(e.getCode(), e.getMessage()));
+        // 返回真实 HTTP 状态码，便于网关/监控识别，也让前端 401 自动刷新逻辑生效
+        return ResponseEntity.status(e.getCode()).body(Result.error(e.getCode(), e.getMessage()));
     }
 
     /**
@@ -41,7 +42,7 @@ public class GlobalExceptionHandler {
                 .map(FieldError::getDefaultMessage)
                 .collect(Collectors.joining("; "));
         log.warn("参数校验失败: {}", message);
-        return ResponseEntity.ok(Result.badRequest(message));
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Result.badRequest(message));
     }
 
     /**

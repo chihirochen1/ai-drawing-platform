@@ -94,7 +94,8 @@ request.interceptors.response.use(
       clearAuth()
       window.location.href = '/login'
     }
-    ElMessage.error(error.message || '网络错误')
+    // 优先显示后端返回的 message，避免出现 "Request failed with status code 400" 这类生硬提示
+    ElMessage.error(error.response?.data?.message || error.message || '网络错误')
     return Promise.reject(error)
   }
 )

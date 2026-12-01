@@ -8,6 +8,7 @@ import com.aiplatform.entity.UserSettings;
 import com.aiplatform.mapper.StyleTemplateMapper;
 import com.aiplatform.mapper.UserSettingsMapper;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -52,11 +53,8 @@ public class SettingsService {
 
         Map<String, Object> result = settingsToMap(settings);
 
-        // apiKey脱敏处理：仅返回前6位和后4位，中间用***替代
-        String apiKey = settings.getApiKey();
-        if (apiKey != null && apiKey.length() > 10) {
-            result.put("apiKey", apiKey.substring(0, 6) + "***" + apiKey.substring(apiKey.length() - 4));
-        }
+        // apiKey 无条件脱敏，短密钥也不能明文返回
+        maskApiKey(result, settings.getApiKey());
 
         // 查询风格模板列表
         List<StyleTemplate> templates = templateMapper.selectList(
@@ -99,10 +97,7 @@ public class SettingsService {
 
         // 返回时脱敏处理
         Map<String, Object> result = settingsToMap(settings);
-        String apiKey = settings.getApiKey();
-        if (apiKey != null && apiKey.length() > 10) {
-            result.put("apiKey", apiKey.substring(0, 6) + "***" + apiKey.substring(apiKey.length() - 4));
-        }
+        maskApiKey(result, settings.getApiKey());
 
         List<StyleTemplate> templates = templateMapper.selectList(
                 new LambdaQueryWrapper<StyleTemplate>().eq(StyleTemplate::getUserId, userId));
@@ -122,7 +117,8 @@ public class SettingsService {
         }
 
         StyleTemplate template = new StyleTemplate();
-        template.setId(String.valueOf(System.currentTimeMillis()));  // 与原Express Date.now().toString()一致
+        // 用 UUID 避免同一毫秒连续新增时主键冲突（主键为 id+user_id）
+        template.setId(UUID.randomUUID().toString());
         template.setUserId(userId);
         template.setName(request.getName());
         template.setPrompt(request.getPrompt());
@@ -200,10 +196,30 @@ public class SettingsService {
             settings.setImageFormat("png");
             settings.setCacheEnabled(true);
             settings.setUpdatedAt(LocalDateTime.now());
-            settingsMapper.insert(settings);
+            try {
+                settingsMapper.insert(settings);
+            } catch (DuplicateKeyException e) {
+                // 并发首次访问：另一个请求已插入，重查即可
+                settings = settingsMapper.selectOne(
+                        new LambdaQueryWrapper<UserSettings>().eq(UserSettings::getUserId, userId));
+            }
         }
 
         return settings;
+    }
+
+    /**
+     * apiKey 脱敏：长密钥保留前6后4，短密钥全部打码。
+     * 保持 "*********" 格式以兼容 saveSettings 里"含 *** 则保留原密钥"的逻辑。
+     */
+    private void maskApiKey(Map<String, Object> result, String apiKey) {
+        if (apiKey == null || apiKey.isEmpty()) {
+            result.put("apiKey", "");
+        } else if (apiKey.length() > 10) {
+            result.put("apiKey", apiKey.substring(0, 6) + "***" + apiKey.substring(apiKey.length() - 4));
+        } else {
+            result.put("apiKey", "******");
+        }
     }
 
     private Map<String, Object> settingsToMap(UserSettings s) {
