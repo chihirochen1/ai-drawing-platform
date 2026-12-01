@@ -541,15 +541,15 @@ const handlePublish = async () => {
   min-width: 340px;
   padding: 20px;
   overflow-y: auto;
-  background: #fafbff;
-  border-right: 1px solid $border-light;
+  background: #FFFFFF;
+  border-right: 1px solid $border-color;
 
   &::-webkit-scrollbar { width: 3px; }
-  &::-webkit-scrollbar-thumb { background: #d0d4de; border-radius: 2px; }
+  &::-webkit-scrollbar-thumb { background: #D8D5CE; border-radius: 2px; }
 
   .panel-title {
-    font-size: $font-size-lg;
-    font-weight: 700;
+    font-size: $font-size-md;
+    font-weight: 600;
     color: $text-primary;
     margin-bottom: 20px;
     display: flex;
@@ -699,9 +699,9 @@ const handlePublish = async () => {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, #fafbff, #f8f9ff);
-  border-radius: 16px;
-  border: 2px dashed #d0d5e8;
+  background: #FDFCF9;
+  border-radius: $border-radius-lg;
+  border: 1px dashed #C9C4B9;
   min-height: 400px;
   position: relative;
   overflow: hidden;
@@ -740,7 +740,7 @@ const handlePublish = async () => {
 
     .progress-fill {
       height: 100%;
-      background: linear-gradient(90deg, $primary-color, #6366f1);
+      background: $brand-orange;
       border-radius: 2px;
       transition: width 0.3s ease;
     }
@@ -783,13 +783,13 @@ const handlePublish = async () => {
     font-weight: 700;
     letter-spacing: 2px;
     height: 48px;
-    border-radius: 24px;
-    background: linear-gradient(135deg, #4361ee, #6366f1);
-    box-shadow: 0 4px 20px rgba(67, 97, 238, 0.3);
+    border-radius: $border-radius-md;
+    background: $brand-orange;
+    box-shadow: none;
     border: none;
 
     &:hover {
-      box-shadow: 0 6px 28px rgba(67, 97, 238, 0.45);
+      background: #D8480B;
       transform: translateY(-2px);
     }
   }

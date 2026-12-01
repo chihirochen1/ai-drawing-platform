@@ -8,13 +8,13 @@
       <div class="login-card-inner">
         <!-- Logo / 头部 -->
         <div class="login-header">
-          <h1>Welcome !</h1>
+          <h1>{{ activeTab === 'login' ? '欢迎回来' : '创建账号' }}</h1>
           <!-- 注册页不显示副标题，用空段落保持标题与 Tab 的间距稳定 -->
-          <p>{{ activeTab === 'login' ? '请登录以继续使用 AI Drawing' : '' }}</p>
+          <p>{{ activeTab === 'login' ? '登录以继续使用 AI Drawing' : '创建你的账号' }}</p>
         </div>
 
         <!-- 登录/注册标签切换 -->
-        <el-tabs v-model="activeTab" class="login-tabs" :stretch="true">
+        <el-tabs v-model="activeTab" class="login-tabs">
           <el-tab-pane label="登录" name="login">
             <form class="login-form" @submit.prevent="handleLogin">
               <!-- 邮箱 -->
@@ -87,7 +87,7 @@
                   <span class="spinner"></span>
                   登录中...
                 </span>
-                <span v-else>登 录</span>
+                <span v-else>登录</span>
               </button>
             </form>
           </el-tab-pane>
@@ -241,7 +241,7 @@
                   <span class="spinner"></span>
                   注册中...
                 </span>
-                <span v-else>注 册</span>
+                <span v-else>注册</span>
               </button>
             </form>
           </el-tab-pane>
@@ -619,67 +619,58 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, #f0f4ff 0%, #f8f9fc 50%, #eef1ff 100%);
+  // 奶油底 + 极淡的斜向纹理，替代原来的蓝紫渐变
+  background-color: #FAF8F3;
+  background-image: repeating-linear-gradient(
+    45deg,
+    rgba(20, 24, 28, 0.014) 0,
+    rgba(20, 24, 28, 0.014) 1px,
+    transparent 1px,
+    transparent 9px
+  );
   position: relative;
   overflow: hidden;
   font-family: $font-family;
 }
 
-// ===== 粒子画布 =====
+// 粒子画布不再使用，保留节点以免脚本报错
 .particles-canvas {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
+  display: none;
 }
 
 // ===== 卡片 =====
 .login-card {
   // 主题色变量：注册面板切换为绿色系，其余保持默认紫色
-  --ui-primary: #{$primary-color};
-  --ui-accent: #{$accent-color};
+  --ui-primary: #{$brand-sky};
+  --ui-accent: #{$brand-sky};
   --ui-primary-dark: #{$primary-dark};
-  --ui-glow: 67, 97, 238;
-  --el-color-primary: #{$primary-color};
+  --ui-glow: 19, 135, 192;
+  --el-color-primary: #{$brand-sky};
 
+  // 注册态改用暖橙光（色卡唯一强调色），与登录的海蓝形成区分
   &.register-mode {
-    --ui-primary: #{$success-color};
-    --ui-accent: #34d399;
-    --ui-primary-dark: #059669;
-    --ui-glow: 16, 185, 129;
-    --el-color-primary: #{$success-color};
+    --ui-primary: #{$brand-orange};
+    --ui-accent: #{$brand-orange};
+    --ui-primary-dark: #BE3F09;
+    --ui-glow: 244, 82, 13;
+    --el-color-primary: #{$brand-orange};
   }
 
-  width: 460px;
-  background: rgba(255, 255, 255, 0.85);
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
-  border-radius: 24px;
-  padding: 48px 44px 32px;
-  box-shadow:
-    0 4px 24px rgba(var(--ui-glow), 0.06),
-    0 12px 48px rgba(0, 0, 0, 0.06),
-    0 0 0 1px rgba(255, 255, 255, 0.8);
+  width: 400px;
+  background: #FFFFFF;
+  border-radius: $border-radius-xl;
+  border: 1px solid $border-color;
+  padding: 36px 36px 28px;
+  box-shadow: 0 1px 2px rgba(20, 24, 28, 0.04);
   position: relative;
   z-index: 1;
-  animation: cardIn 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: cardIn 0.35s ease-out;
 }
 
 @keyframes cardIn {
   from {
     opacity: 0;
-    transform: translateY(24px) scale(0.97);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-@keyframes fadeSlideUp {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
+    transform: translateY(8px);
   }
   to {
     opacity: 1;
@@ -688,28 +679,26 @@ onUnmounted(() => {
 }
 
 .login-card-inner {
-  animation: fadeSlideUp 0.5s 0.15s both;
+  // 去掉了二级入场动画，避免层层浮现的"AI 感"
 }
 
 // ===== 头部 =====
 .login-header {
-  text-align: center;
-  margin-bottom: 12px;
+  text-align: left;
+  margin-bottom: 8px;
 
   h1 {
-    font-size: 30px;
-    font-weight: 700;
-    background: linear-gradient(135deg, var(--ui-primary), var(--ui-accent));
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-    letter-spacing: -0.5px;
+    font-size: 22px;
+    font-weight: 600;
+    color: $text-primary;
+    letter-spacing: -0.3px;
+    line-height: 1.3;
   }
 
   p {
     font-size: $font-size-sm;
     color: $text-secondary;
-    margin-top: 6px;
+    margin-top: 4px;
   }
 }
 
@@ -720,8 +709,10 @@ onUnmounted(() => {
   }
 
   :deep(.el-tabs__item) {
-    font-size: $font-size-lg;
+    font-size: $font-size-md;
     font-weight: 500;
+    height: 40px;
+    line-height: 40px;
   }
 
   // 激活下划线颜色跟随主题变量（注册模式为绿色）
@@ -749,13 +740,13 @@ onUnmounted(() => {
 
   label {
     position: absolute;
-    left: 14px;
-    top: calc(20px + 25px); // 20px 顶部留白 + 50px 输入框高度的一半
+    left: 12px;
+    top: calc(20px + 22px); // 20px 顶部留白 + 44px 输入框高度的一半
     transform: translateY(-50%);
     font-size: $font-size-md;
     color: $text-placeholder;
     pointer-events: none;
-    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    transition: all $transition-fast;
     background: transparent;
     padding: 0 4px;
   }
@@ -775,29 +766,29 @@ onUnmounted(() => {
 
 .form-input {
   width: 100%;
-  height: 50px;
-  padding: 0 48px 0 16px;
+  height: 44px;
+  padding: 0 44px 0 12px;
   font-size: $font-size-md;
   font-family: $font-family;
   color: $text-primary;
-  background: transparent;
-  border: 1.5px solid $border-color;
-  border-radius: 12px;
+  background: #FFFFFF;
+  border: 1px solid $border-color;
+  border-radius: $border-radius-md;
   outline: none;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  transition: border-color $transition-fast, box-shadow $transition-fast;
 
   &:hover {
-    border-color: var(--ui-accent);
+    border-color: #CFCBC2;
   }
 
   &:focus {
     border-color: var(--ui-primary);
-    box-shadow: 0 0 0 3px rgba(var(--ui-glow), 0.08);
+    box-shadow: 0 0 0 3px rgba(var(--ui-glow), 0.12);
   }
 
   .form-field.invalid & {
     border-color: $danger-color;
-    box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.06);
+    box-shadow: 0 0 0 3px rgba(188, 61, 46, 0.08);
   }
 }
 
@@ -810,7 +801,7 @@ onUnmounted(() => {
 .send-code-btn {
   position: absolute;
   right: 12px;
-  top: calc(20px + 25px);
+  top: calc(20px + 22px);
   transform: translateY(-50%);
   background: none;
   border: none;
@@ -836,7 +827,7 @@ onUnmounted(() => {
 .toggle-password {
   position: absolute;
   right: 12px;
-  top: calc(20px + 25px); // 与输入框垂直中心对齐（20px 顶部留白 + 输入框高度一半）
+  top: calc(20px + 22px); // 与输入框垂直中心对齐（20px 顶部留白 + 44px 输入框高度一半）
   transform: translateY(-50%);
   background: none;
   border: none;
@@ -887,14 +878,14 @@ onUnmounted(() => {
   }
 
   .checkmark {
-    width: 18px;
-    height: 18px;
-    border: 1.5px solid $border-color;
-    border-radius: 5px;
+    width: 16px;
+    height: 16px;
+    border: 1px solid #CFCBC2;
+    border-radius: 3px;
     display: flex;
     align-items: center;
     justify-content: center;
-    transition: all 0.15s ease;
+    transition: background-color 0.12s, border-color 0.12s;
     flex-shrink: 0;
 
     &::after {
@@ -934,43 +925,49 @@ onUnmounted(() => {
 // ===== 提交按钮 =====
 .login-button {
   width: 100%;
-  height: 48px;
-  margin-top: 20px; // 与上方元素统一 24px 间距（gap 4px + 20px）
-  border: none;
-  border-radius: 12px;
-  background: linear-gradient(135deg, $primary-color, $accent-color);
+  height: 42px;
+  margin-top: 20px;
+  border: 1px solid $brand-sky;
+  border-radius: $border-radius-md;
+  background: $brand-sky;
   color: #fff;
-  font-size: $font-size-lg;
-  font-weight: 600;
-  letter-spacing: 4px;
+  font-size: $font-size-md;
+  font-weight: 500;
+  letter-spacing: 0;
   cursor: pointer;
-  box-shadow: 0 4px 16px rgba(67, 97, 238, 0.25);
-  transition: all 0.25s ease;
+  transition: background-color $transition-fast, border-color $transition-fast;
   position: relative;
   overflow: hidden;
 
   &:hover:not(:disabled) {
-    transform: translateY(-1px);
-    box-shadow: 0 6px 24px rgba(67, 97, 238, 0.35);
+    background: #0F6D9C;
+    border-color: #0F6D9C;
   }
 
   &:active:not(:disabled) {
-    transform: translateY(0);
+    background: #0C5B83;
+    border-color: #0C5B83;
   }
 
   &:disabled {
-    opacity: 0.7;
+    opacity: 0.6;
     cursor: not-allowed;
-    transform: none;
   }
 }
 
+// 注册按钮用暖橙光：与登录形成明确区分，也是色卡里唯一的强调色
 .register-btn {
-  background: linear-gradient(135deg, $success-color, #34d399);
-  box-shadow: 0 4px 16px rgba(16, 185, 129, 0.25);
+  background: $brand-orange;
+  border-color: $brand-orange;
 
   &:hover:not(:disabled) {
-    box-shadow: 0 6px 24px rgba(16, 185, 129, 0.35);
+    background: #D8480B;
+    border-color: #D8480B;
+  }
+
+  &:active:not(:disabled) {
+    background: #BE3F09;
+    border-color: #BE3F09;
   }
 }
 
