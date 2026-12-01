@@ -91,7 +91,8 @@ CREATE TABLE `t_user_settings` (
 
 --
 -- 转存表中的数据 `t_user_settings`
---
+-- 注意：api_key 必须使用占位符，切勿将真实 API 密钥写入本文件并提交到版本库。
+-- 真实密钥请通过前端「AI 设置」页面或环境变量注入。
 
 INSERT INTO `t_user_settings` (`id`, `user_id`, `api_url`, `api_key`, `default_width`, `default_height`, `default_steps`, `default_strength`, `default_model`, `image_format`, `cache_enabled`, `updated_at`) VALUES
 (1, 'a83f19bb-dc46-4c9a-8e0e-fdd7d8072746', 'https://qweapi.com/v1', 'REPLACE_WITH_YOUR_API_KEY', 512, 512, 12, 0.50, 'gpt-image-2', 'png', 1, '2026-06-12 08:51:31');

@@ -1,0 +1,43 @@
+#!/bin/sh
+# 提交前扫描敏感信息，防止 API Key / 凭证误入版本库。
+# 启用方式：git config core.hooksPath .githooks
+
+set -e
+
+# 只扫描暂存区中新增/修改的文本文件
+STAGED=$(git diff --cached --name-only --diff-filter=ACM)
+if [ -z "$STAGED" ]; then
+  exit 0
+fi
+
+FOUND=0
+for FILE in $STAGED; do
+  # 跳过二进制文件
+  grep -Iq . "$FILE" 2>/dev/null || continue
+
+  # 常见凭证模式
+  if grep -Eqi 'sk-[A-Za-z0-9]{20,}' "$FILE" 2>/dev/null; then
+    echo "ERROR: 疑似 API Key (sk-...) in: $FILE" >&2
+    FOUND=1
+  fi
+  if grep -Eqi 'AKIA[A-Z0-9]{16}' "$FILE" 2>/dev/null; then
+    echo "ERROR: 疑似 AWS Access Key in: $FILE" >&2
+    FOUND=1
+  fi
+  if grep -Eqi 'BEGIN [A-Z ]*PRIVATE KEY' "$FILE" 2>/dev/null; then
+    echo "ERROR: 疑似私钥 in: $FILE" >&2
+    FOUND=1
+  fi
+  if grep -Eqi 'ghp_[A-Za-z0-9]{30,}' "$FILE" 2>/dev/null; then
+    echo "ERROR: 疑似 GitHub Token in: $FILE" >&2
+    FOUND=1
+  fi
+done
+
+if [ "$FOUND" -eq 1 ]; then
+  echo "" >&2
+  echo "提交被阻止。请移除上述文件中的密钥/凭证后重试。" >&2
+  exit 1
+fi
+
+exit 0
