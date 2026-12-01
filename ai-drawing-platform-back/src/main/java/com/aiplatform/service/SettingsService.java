@@ -37,7 +37,17 @@ public class SettingsService {
      * 获取用户AI设置（apiKey脱敏返回）
      * 与原Express GET /api/settings 逻辑完全对齐
      */
+    @SuppressWarnings("unchecked")
     public Map<String, Object> getSettings(String userId) {
+        // 缓存完整的脱敏结果（含风格模板），与 saveSettings 的失效 key 保持一致
+        return cacheService.getWithCacheAside("settings:" + userId, 300, Map.class,
+                () -> loadSettings(userId));
+    }
+
+    /**
+     * 设置接口的查库逻辑（缓存未命中时由 CacheService 回调）
+     */
+    private Map<String, Object> loadSettings(String userId) {
         UserSettings settings = getOrCreateSettings(userId);
 
         Map<String, Object> result = settingsToMap(settings);
@@ -121,6 +131,9 @@ public class SettingsService {
 
         templateMapper.insert(template);
 
+        // 模板列表包含在 settings 缓存里，必须一并失效
+        cacheService.deleteCache("settings:" + userId);
+
         return templateToMap(template);
     }
 
@@ -150,6 +163,8 @@ public class SettingsService {
                         .eq(StyleTemplate::getId, templateId)
                         .eq(StyleTemplate::getUserId, userId));
 
+        cacheService.deleteCache("settings:" + userId);
+
         return templateToMap(template);
     }
 
@@ -161,6 +176,8 @@ public class SettingsService {
         templateMapper.delete(new LambdaQueryWrapper<StyleTemplate>()
                 .eq(StyleTemplate::getId, templateId)
                 .eq(StyleTemplate::getUserId, userId));
+
+        cacheService.deleteCache("settings:" + userId);
     }
 
     /**

@@ -22,7 +22,9 @@ export default defineConfig({
     port: 3000,
     proxy: {
       '/api': {
-        target: 'http://localhost:8080',
+        // 用 127.0.0.1 而非 localhost：Node 17+ 优先解析 localhost 为 IPv6 ::1，
+        // 而 SpringBoot 默认只监听 IPv4，会导致 ECONNREFUSED ::1:8080
+        target: 'http://127.0.0.1:8080',
         changeOrigin: true,
         timeout: 300000,       // 代理超时300秒（适配AI图片生成的长响应）
         proxyTimeout: 300000   // Node.js端代理超时

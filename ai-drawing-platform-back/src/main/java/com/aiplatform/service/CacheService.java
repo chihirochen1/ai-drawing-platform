@@ -2,6 +2,7 @@ package com.aiplatform.service;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import org.redisson.api.RLock;
 import org.redisson.api.RedissonClient;
 import org.slf4j.Logger;
@@ -25,7 +26,9 @@ import java.util.function.Supplier;
 public class CacheService {
 
     private static final Logger log = LoggerFactory.getLogger(CacheService.class);
-    private static final ObjectMapper objectMapper = new ObjectMapper();
+    // 作品VO含 LocalDateTime 字段，必须注册 JavaTimeModule 才能序列化
+    private static final ObjectMapper objectMapper = new ObjectMapper()
+            .registerModule(new JavaTimeModule());
 
     /** 空值缓存TTL（防止缓存穿透） */
     private static final long NULL_VALUE_TTL_SECONDS = 60;

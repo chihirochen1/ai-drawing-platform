@@ -58,6 +58,21 @@ public class WorkService {
     public PageResult<Map<String, Object>> getWorks(int page, int pageSize, String keyword,
                                                       String sort, String style, String userId,
                                                       String status) {
+        // 缓存Key必须包含全部查询参数，否则不同筛选条件会命中同一份缓存
+        String cacheKey = "work:page:" + page + ":" + pageSize + ":" + keyword + ":"
+                + sort + ":" + style + ":" + userId + ":" + status;
+
+        return cacheService.getWithCacheAside(cacheKey, 300, PageResult.class,
+                () -> queryWorks(page, pageSize, keyword, sort, style, userId, status));
+    }
+
+    /**
+     * 作品列表的查库逻辑（缓存未命中时由 CacheService 回调）
+     */
+    @SuppressWarnings("unchecked")
+    private PageResult<Map<String, Object>> queryWorks(int page, int pageSize, String keyword,
+                                                        String sort, String style, String userId,
+                                                        String status) {
         LambdaQueryWrapper<Work> wrapper = new LambdaQueryWrapper<>();
 
         // 关键词搜索（匹配标题和提示词，与原Express逻辑一致）
@@ -109,16 +124,39 @@ public class WorkService {
      * 获取作品详情（增加浏览量）
      * 与原Express GET /api/works/:id 逻辑完全对齐
      */
+    @SuppressWarnings("unchecked")
     public Map<String, Object> getWorkDetail(String workId) {
+        String cacheKey = "work:detail:" + workId;
+
+        // 缓存作品主体信息（含作者），TTL 比列表短，降低更新后短暂不一致的窗口
+        Map<String, Object> vo = cacheService.getWithCacheAside(cacheKey, 120, Map.class,
+                () -> loadWorkDetail(workId));
+
+        // 浏览量是写操作，必须每次落到DB，不能直接吃缓存里的旧值；
+        // 更新后同步回缓存，避免后续请求拿到过期的 views
+        Work work = workMapper.selectById(workId);
+        if (work != null) {
+            int newViews = (work.getViews() == null ? 0 : work.getViews()) + 1;
+            work.setViews(newViews);
+            workMapper.updateById(work);
+            vo.put("views", newViews);
+            cacheService.setCache(cacheKey, vo, 120);
+            // totalViews 是作者统计数据，需失效
+            cacheService.deleteCache("user:stats:" + work.getUserId());
+        }
+
+        return vo;
+    }
+
+    /**
+     * 详情接口的查库逻辑（缓存未命中时由 CacheService 回调）
+     * 不在此处更新浏览量，避免与 getWorkDetail 里的计数逻辑重复
+     */
+    private Map<String, Object> loadWorkDetail(String workId) {
         Work work = workMapper.selectById(workId);
         if (work == null) {
             throw BusinessException.notFound("作品不存在");
         }
-
-        // 增加浏览量（与原Express逻辑一致）
-        work.setViews((work.getViews() == null ? 0 : work.getViews()) + 1);
-        workMapper.updateById(work);
-
         return toWorkVO(work);
     }
 
@@ -148,8 +186,9 @@ public class WorkService {
 
         workMapper.insert(work);
 
-        // 清除用户作品列表缓存
+        // 清除用户作品列表缓存与统计数据缓存
         cacheService.deleteByPattern("work:page:*");
+        cacheService.deleteCache("user:stats:" + userId);
 
         return toWorkVO(work);
     }
@@ -186,6 +225,7 @@ public class WorkService {
         // 清除缓存
         cacheService.deleteCache("work:detail:" + workId);
         cacheService.deleteByPattern("work:page:*");
+        cacheService.deleteCache("user:stats:" + work.getUserId());
 
         return toWorkVO(work);
     }
@@ -211,6 +251,7 @@ public class WorkService {
         // 清除缓存
         cacheService.deleteCache("work:detail:" + workId);
         cacheService.deleteByPattern("work:page:*");
+        cacheService.deleteCache("user:stats:" + work.getUserId());
     }
 
     /**
@@ -239,6 +280,7 @@ public class WorkService {
         }
 
         cacheService.deleteByPattern("work:page:*");
+        cacheService.deleteCache("user:stats:" + userId);
     }
 
     /**
@@ -256,6 +298,7 @@ public class WorkService {
 
         cacheService.deleteCache("work:detail:" + workId);
         cacheService.deleteByPattern("work:page:*");
+        cacheService.deleteCache("user:stats:" + work.getUserId());
 
         return toWorkVO(work);
     }
@@ -275,6 +318,7 @@ public class WorkService {
 
         cacheService.deleteCache("work:detail:" + workId);
         cacheService.deleteByPattern("work:page:*");
+        cacheService.deleteCache("user:stats:" + work.getUserId());
 
         return toWorkVO(work);
     }
@@ -319,6 +363,10 @@ public class WorkService {
 
         workMapper.updateById(work);
         cacheService.deleteCache("work:detail:" + workId);
+        // 点赞数也会出现在列表页（popular 排序依赖 likes），一并失效
+        cacheService.deleteByPattern("work:page:*");
+        // totalLikes 是作品作者的统计数据
+        cacheService.deleteCache("user:stats:" + work.getUserId());
 
         Map<String, Object> result = new HashMap<>();
         result.put("likes", work.getLikes());

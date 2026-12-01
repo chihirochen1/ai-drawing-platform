@@ -327,11 +327,12 @@ const handleGenerate = async () => {
       image: referenceImage.value || undefined
     })
     const taskId = createRes.data.taskId
+    const pollMs = (createRes.data.pollInterval || 2) * 1000
     progress.value = 5
     progressText.value = '任务已提交，正在排队...'
     ElMessage.info('任务已提交，AI正在生成中...')
 
-    // Step 2: 轮询任务状态（每2秒一次）
+    // Step 2: 轮询任务状态（间隔由后端配置下发）
     pollTimer = setInterval(async () => {
       try {
         const statusRes = await getTaskStatus(taskId)
@@ -370,7 +371,7 @@ const handleGenerate = async () => {
         // 单次轮询失败不中断，继续重试
         console.warn('轮询失败，继续重试:', pollErr.message)
       }
-    }, 2000) // 每2秒轮询一次
+    }, pollMs)
   } catch {
     stopPolling()
     progress.value = 0

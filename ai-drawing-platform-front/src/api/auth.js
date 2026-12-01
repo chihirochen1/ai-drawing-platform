@@ -15,5 +15,5 @@ export const getUserInfo = () => request.get('/auth/userinfo')
 // 修改密码
 export const changePassword = (data) => request.put('/auth/password', data)
 
-// 退出登录（将当前 token 加入服务端黑名单）
-export const logout = () => request.post('/auth/logout')
+// 退出登录（将 accessToken 与 refreshToken 一并加入服务端黑名单）
+export const logout = (data) => request.post('/auth/logout', data)

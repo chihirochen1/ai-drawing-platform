@@ -44,6 +44,14 @@ public class RateLimitInterceptor implements HandlerInterceptor {
     @Value("${rate-limit.user-generate-per-day:50}")
     private long userGeneratePerDay;
 
+    /**
+     * 是否信任 X-Forwarded-For / X-Real-IP 请求头。
+     * 默认关闭：这两个头可由客户端任意伪造，直接采信会导致 IP 限流被绕过。
+     * 仅在应用部署于可信反向代理之后、且代理会覆盖这两个头时才开启。
+     */
+    @Value("${rate-limit.trust-proxy:false}")
+    private boolean trustProxy;
+
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response,
                               Object handler) throws Exception {
@@ -112,20 +120,22 @@ public class RateLimitInterceptor implements HandlerInterceptor {
     }
 
     /**
-     * 获取客户端真实IP（优先级：X-Forwarded-For > X-Real-IP > RemoteAddr）
+     * 获取客户端IP。
+     * 默认只取容器侧的 RemoteAddr（无法被请求头伪造）。
+     * 只有显式开启 trust-proxy 后才采信代理注入的 X-Forwarded-For / X-Real-IP。
      */
     private String getClientIp(HttpServletRequest request) {
-        String ip = request.getHeader("X-Forwarded-For");
-        if (ip == null || ip.isEmpty() || "unknown".equalsIgnoreCase(ip)) {
+        if (trustProxy) {
+            String ip = request.getHeader("X-Forwarded-For");
+            if (ip != null && !ip.isEmpty() && !"unknown".equalsIgnoreCase(ip)) {
+                // 代理链可能追加多个IP，第一个为原始客户端
+                return ip.split(",")[0].trim();
+            }
             ip = request.getHeader("X-Real-IP");
+            if (ip != null && !ip.isEmpty() && !"unknown".equalsIgnoreCase(ip)) {
+                return ip.trim();
+            }
         }
-        if (ip == null || ip.isEmpty() || "unknown".equalsIgnoreCase(ip)) {
-            ip = request.getRemoteAddr();
-        }
-        // X-Forwarded-For可能包含多个IP（逗号分隔），取第一个
-        if (ip != null && ip.contains(",")) {
-            ip = ip.split(",")[0].trim();
-        }
-        return ip;
+        return request.getRemoteAddr();
     }
 }

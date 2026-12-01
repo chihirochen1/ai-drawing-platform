@@ -52,7 +52,7 @@ export const useUserStore = defineStore('user', () => {
   // 退出登录（调用后端接口使 token 失效）
   const logout = async () => {
     try {
-      await logoutApi()
+      await logoutApi({ refreshToken: getItem('refreshToken') || '' })
     } catch {
       // 即使后端调用失败，也继续清除本地状态
     }

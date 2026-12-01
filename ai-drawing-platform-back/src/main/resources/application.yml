@@ -73,6 +73,9 @@ rate-limit:
   ip-max-per-minute: 60
   # 用户维度限流：每个用户每日AI绘图最大次数
   user-generate-per-day: 50
+  # 是否信任 X-Forwarded-For / X-Real-IP（默认关闭，防止伪造IP绕过限流）
+  # 仅当部署在可信反向代理之后、代理会覆盖这些请求头时才设为 true
+  trust-proxy: false
   # 限流提示信息
   message: "请求过于频繁，请稍后再试"
 

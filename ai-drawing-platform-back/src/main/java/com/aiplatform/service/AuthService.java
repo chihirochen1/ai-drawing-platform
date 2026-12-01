@@ -9,6 +9,8 @@ import com.aiplatform.mapper.UserMapper;
 import com.aiplatform.security.JwtUtil;
 import com.aiplatform.security.TokenBlacklistService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.JwtException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -42,6 +44,9 @@ public class AuthService {
 
     @Autowired
     private TokenBlacklistService tokenBlacklistService;
+
+    @Autowired
+    private CacheService cacheService;
 
     /**
      * 用户登录
@@ -139,7 +144,17 @@ public class AuthService {
      * @param userId 当前登录用户ID
      * @return 用户信息（不含密码）
      */
+    @SuppressWarnings("unchecked")
     public Map<String, Object> getUserInfo(String userId) {
+        // 与 UserService.updateProfile 的失效 key 保持一致
+        return cacheService.getWithCacheAside("user:" + userId, 300, Map.class,
+                () -> loadUserInfo(userId));
+    }
+
+    /**
+     * 用户信息的查库逻辑（缓存未命中时由 CacheService 回调）
+     */
+    private Map<String, Object> loadUserInfo(String userId) {
         User user = userMapper.selectById(userId);
         if (user == null) {
             throw BusinessException.notFound("用户不存在");
@@ -182,14 +197,17 @@ public class AuthService {
 
     /**
      * 用户登出
-     * 将当前AccessToken加入黑名单，同时删除RefreshToken
+     * 将AccessToken和RefreshToken同时加入黑名单，避免登出后凭RefreshToken无限续期
      *
-     * @param token 当前AccessToken
+     * @param accessToken  当前AccessToken
+     * @param refreshToken 当前RefreshToken（可为空，兼容旧客户端）
      */
-    public void logout(String token) {
-        if (token != null) {
-            // 将AccessToken加入黑名单（有效期取Token剩余时间或默认15分钟）
-            tokenBlacklistService.addToBlacklist(token, jwtUtil.getAccessTokenTtl());
+    public void logout(String accessToken, String refreshToken) {
+        if (accessToken != null && !accessToken.isEmpty()) {
+            tokenBlacklistService.addToBlacklist(accessToken, jwtUtil.getAccessTokenTtl());
+        }
+        if (refreshToken != null && !refreshToken.isEmpty()) {
+            tokenBlacklistService.addToBlacklist(refreshToken, jwtUtil.getRefreshTokenTtl());
         }
     }
 
@@ -201,7 +219,27 @@ public class AuthService {
      * @return 新的 { token, user }
      */
     public Map<String, Object> refreshToken(String refreshToken) {
-        var claims = jwtUtil.parseToken(refreshToken);
+        if (refreshToken == null || refreshToken.isEmpty()) {
+            throw BusinessException.unauthorized("刷新令牌不能为空");
+        }
+
+        // 已登出（纳入黑名单）的RefreshToken不可再用于续期
+        if (tokenBlacklistService.isBlacklisted(refreshToken)) {
+            throw BusinessException.unauthorized("刷新令牌已失效，请重新登录");
+        }
+
+        Claims claims;
+        try {
+            claims = jwtUtil.parseToken(refreshToken);
+        } catch (JwtException e) {
+            throw BusinessException.unauthorized("刷新令牌无效或已过期");
+        }
+
+        // 只能用RefreshToken续期，防止拿AccessToken冒充
+        if (!jwtUtil.isRefreshToken(refreshToken)) {
+            throw BusinessException.unauthorized("令牌类型无效");
+        }
+
         String userId = claims.get("userId", String.class);
         String username = claims.get("username", String.class);
 

@@ -86,14 +86,15 @@ public class AuthController {
     }
 
     /**
-     * 用户登出（新增）
-     * 将当前Token加入Redis黑名单
-     * 原Express无此端点（Token无过期机制）
+     * 用户登出
+     * 将AccessToken与RefreshToken一并加入Redis黑名单，杜绝登出后继续续期
+     * refreshToken 可为空，兼容旧客户端
      */
     @PostMapping("/logout")
-    public Result<Void> logout() {
-        String token = AuthInterceptor.getCurrentToken();
-        authService.logout(token);
+    public Result<Void> logout(@RequestBody(required = false) Map<String, String> body) {
+        String accessToken = AuthInterceptor.getCurrentToken();
+        String refreshToken = body == null ? null : body.get("refreshToken");
+        authService.logout(accessToken, refreshToken);
         return Result.ok("已退出登录");
     }
 

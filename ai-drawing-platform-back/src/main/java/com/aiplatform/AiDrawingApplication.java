@@ -8,7 +8,7 @@ import org.springframework.scheduling.annotation.EnableAsync;
  * AI绘图平台 - SpringBoot3主启动类
  *
  * 启动顺序要求：
- * 1. MySQL数据库已启动并执行sql/ai_drawing_platform.sql
+ * 1. MySQL数据库已启动并执行项目根目录下的 sql/ai_drawing_platform.sql
  * 2. Redis服务已启动（默认端口6379）
  * 3. OSS配置已填写（application-dev.yml）
  * 4. 启动本应用: mvn spring-boot:run

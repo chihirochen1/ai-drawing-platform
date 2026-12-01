@@ -71,8 +71,9 @@ request.interceptors.response.use(
         isRefreshing = true
 
         try {
-          const res = await axios.post('/api/auth/refresh', { refreshToken })
-          const newToken = res.data.data.token
+          // 走统一实例，避免把 baseURL 写死在代码里；请求会被 401 分支里的 url 判断排除，不会递归刷新
+          const res = await request.post('/auth/refresh', { refreshToken })
+          const newToken = res.data.token
           setItem('token', newToken)
           processQueue(newToken, null)
           originalRequest.headers.Authorization = `Bearer ${newToken}`

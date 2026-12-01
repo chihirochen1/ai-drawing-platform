@@ -9,6 +9,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
@@ -44,11 +46,25 @@ public class AiGenerateService {
     /** 任务Redis Key前缀 */
     private static final String TASK_PREFIX = "task:";
 
-    /** 任务TTL（30分钟，与原Express TASK_TTL一致） */
-    private static final long TASK_TTL_SECONDS = 30 * 60;
+    /** 任务TTL（秒），从配置读取，默认30分钟 */
+    @Value("${ai.generate.task-ttl:1800}")
+    private long taskTtlSeconds;
+
+    /** 前端轮询间隔（秒），从配置读取，默认2秒 */
+    @Value("${ai.generate.poll-interval:2}")
+    private int pollInterval;
 
     @Autowired
     private StringRedisTemplate redisTemplate;
+
+    /**
+     * 注入自身代理，用于从 createTask 调用异步方法。
+     * @Async 基于 Spring AOP 代理生效，类内部 this.processTask() 会绕过代理导致异步失效，
+     * 必须通过代理对象调用。@Lazy 避免构造期循环依赖。
+     */
+    @Autowired
+    @Lazy
+    private AiGenerateService self;
 
     @Autowired
     private UserSettingsMapper settingsMapper;
@@ -119,17 +135,22 @@ public class AiGenerateService {
             String taskKey = TASK_PREFIX + taskId;
             redisTemplate.opsForValue().set(taskKey,
                     objectMapper.writeValueAsString(task),
-                    TASK_TTL_SECONDS, TimeUnit.SECONDS);
+                    taskTtlSeconds, TimeUnit.SECONDS);
 
             // 异步执行生成（不阻塞HTTP响应）
-            processTask(taskId, apiBaseUrl, apiKey);
+            // 必须经由 Spring 代理调用，直接 this.processTask() 会绕过 @Async 变成同步执行
+            self.processTask(taskId, apiBaseUrl, apiKey);
 
         } catch (Exception e) {
             log.error("创建任务失败", e);
             throw BusinessException.badRequest("任务创建失败: " + e.getMessage());
         }
 
-        return Map.of("taskId", taskId);
+        // 将轮询间隔一并返回，前端据此设置轮询频率，避免前后端各写一份
+        Map<String, Object> response = new java.util.LinkedHashMap<>();
+        response.put("taskId", taskId);
+        response.put("pollInterval", pollInterval);
+        return response;
     }
 
     /**
@@ -324,7 +345,7 @@ public class AiGenerateService {
             task.put("result", taskResult);
             redisTemplate.opsForValue().set(taskKey,
                     objectMapper.writeValueAsString(task),
-                    TASK_TTL_SECONDS, TimeUnit.SECONDS);
+                    taskTtlSeconds, TimeUnit.SECONDS);
 
             log.info("[Task {}] 完成，耗时 {}", taskId, elapsedStr);
 
@@ -354,7 +375,7 @@ public class AiGenerateService {
             task.put("progress", progress);
             redisTemplate.opsForValue().set(taskKey,
                     objectMapper.writeValueAsString(task),
-                    TASK_TTL_SECONDS, TimeUnit.SECONDS);
+                    taskTtlSeconds, TimeUnit.SECONDS);
         } catch (Exception e) {
             log.warn("更新任务状态失败: {}", e.getMessage());
         }
@@ -378,7 +399,7 @@ public class AiGenerateService {
             if (error != null) task.put("error", error);
             redisTemplate.opsForValue().set(taskKey,
                     objectMapper.writeValueAsString(task),
-                    TASK_TTL_SECONDS, TimeUnit.SECONDS);
+                    taskTtlSeconds, TimeUnit.SECONDS);
         } catch (Exception ex) {
             log.warn("更新任务结果失败: {}", ex.getMessage());
         }

@@ -70,7 +70,16 @@ public class UserService {
      * @param userId 当前登录用户ID
      * @return { totalWorks, publishedWorks, draftWorks, totalLikes, totalViews }
      */
+    @SuppressWarnings("unchecked")
     public Map<String, Object> getStats(String userId) {
+        return cacheService.getWithCacheAside("user:stats:" + userId, 300, Map.class,
+                () -> loadStats(userId));
+    }
+
+    /**
+     * 统计的查库逻辑（缓存未命中时由 CacheService 回调）
+     */
+    private Map<String, Object> loadStats(String userId) {
         // 查询用户所有作品
         var works = workMapper.selectList(
                 new LambdaQueryWrapper<Work>().eq(Work::getUserId, userId));

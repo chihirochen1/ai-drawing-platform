@@ -26,9 +26,10 @@
 ai-drawing-platform/
 ├── README.md
 │
+├── sql/ai_drawing_platform.sql        # 建表 DDL（项目根目录）
+│
 ├── ai-drawing-platform-back/          # SpringBoot 3 后端
 │   ├── pom.xml
-│   ├── sql/schema.sql                 # 建表 DDL
 │   ├── postman/                       # API 测试集合
 │   └── src/main/
 │       ├── java/com/aiplatform/
@@ -177,8 +178,8 @@ POST /api/works/generate → 立即返回 { taskId }
 
 ### 1. 初始化数据库
 ```bash
-# 在 MySQL 中执行建表脚本
-mysql -u root -p < ai-drawing-platform-back/sql/schema.sql
+# 在 MySQL 中执行建表脚本（路径相对于项目根目录）
+mysql -u root -p < sql/ai_drawing_platform.sql
 ```
 
 ### 2. 配置 OSS 和数据库
