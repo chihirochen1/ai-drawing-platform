@@ -120,9 +120,19 @@ const activeMenu = computed(() => {
     .sidebar-menu {
       :deep(.el-menu-item) {
         padding: 0 !important;
-        display: flex;
+        display: flex !important;
         align-items: center;
         justify-content: center;
+
+        // 折叠时 Element Plus 会给图标包一层 .el-menu-tooltip__trigger，
+        // 它自带的 0 20px 左右内边距会把图标挤偏，这里清掉并让其占满菜单项
+        > .el-menu-tooltip__trigger {
+          padding: 0 !important;
+          width: 100%;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
       }
     }
   }
