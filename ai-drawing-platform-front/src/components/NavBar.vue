@@ -187,9 +187,7 @@ const handleCommand = (command) => {
   }
 
   .user-avatar {
-    border: 2px solid transparent;
-    background: linear-gradient(white, white) padding-box,
-                linear-gradient(135deg, #409eff, #6366f1) border-box;
+    border: 2px solid #fff;
     flex-shrink: 0;
   }
 

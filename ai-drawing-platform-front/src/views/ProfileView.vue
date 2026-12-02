@@ -69,10 +69,10 @@
           <template #header><h3>修改昵称</h3></template>
           <el-form :model="nicknameForm" label-width="80px">
             <el-form-item label="新昵称">
-              <el-input v-model="nicknameForm.nickname" placeholder="请输入新昵称" maxlength="20" show-word-limit />
-            </el-form-item>
-            <el-form-item>
-              <el-button type="primary" :loading="nicknameLoading" @click="handleUpdateNickname">保存</el-button>
+              <div class="nickname-row">
+                <el-input v-model="nicknameForm.nickname" placeholder="请输入新昵称" maxlength="20" show-word-limit />
+                <el-button type="primary" :loading="nicknameLoading" @click="handleUpdateNickname">保存</el-button>
+              </div>
             </el-form-item>
           </el-form>
         </el-card>
@@ -435,6 +435,17 @@ onMounted(() => {
     background: $bg-light;
 
     h3 { font-size: $font-size-md; margin: 0; }
+  }
+
+  .nickname-row {
+    display: flex;
+    align-items: center;
+    gap: $spacing-sm;
+
+    :deep(.el-input) {
+      width: 260px;
+      max-width: 100%;
+    }
   }
 }
 

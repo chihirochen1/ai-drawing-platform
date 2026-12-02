@@ -2,7 +2,7 @@
   <el-dialog
     :model-value="visible"
     title="安全验证"
-    width="340px"
+    width="380px"
     :close-on-click-modal="false"
     :show-close="false"
     @update:model-value="$emit('update:visible', $event)"
@@ -18,8 +18,8 @@
           :style="{ left: blockX + 'px', top: sliderY + 'px' }"
           draggable="false"
         />
-        <div class="tip">拖动滑块完成拼图</div>
       </div>
+      <div class="tip">拖动滑块完成拼图</div>
 
       <div
         class="captcha-track"
@@ -52,7 +52,8 @@ const props = defineProps({ visible: Boolean })
 const emit = defineEmits(['update:visible', 'success'])
 
 const imgHeight = 150
-const maxMove = 300 - 42 - 20   // 与后端 X_MAX 对齐
+const imgWidth = 300
+const maxMove = imgWidth - 42 - 20   // 与后端 X_MAX 对齐
 
 const token = ref('')
 const bgImage = ref('')
@@ -148,21 +149,19 @@ const onPointerUp = () => {
     font-size: 13px;
   }
 
-  .tip {
-    position: absolute;
-    left: 8px;
-    bottom: 6px;
-    color: #fff;
-    font-size: 12px;
-    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
-  }
+}
+
+.tip {
+  font-size: 12px;
+  color: #909399;
+  margin-top: 8px;
 }
 
 .captcha-track {
   position: relative;
   width: 300px;
   height: 42px;
-  margin-top: 12px;
+  margin-top: 6px;
   border-radius: 21px;
   background: #f0f2f5;
   touch-action: none;
