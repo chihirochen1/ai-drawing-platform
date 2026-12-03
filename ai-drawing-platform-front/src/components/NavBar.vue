@@ -3,19 +3,20 @@
     <div class="navbar-left">
       <router-link to="/square" class="logo">
         <span class="logo-mark">
-          <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
-            <rect width="28" height="28" rx="8" fill="url(#logo-grad)"/>
-            <path d="M7 18V10l7-4 7 4v8l-7 4-7-4z" stroke="white" stroke-width="1.5" fill="none"/>
-            <circle cx="14" cy="14" r="3" fill="white" opacity="0.9"/>
+          <svg width="40" height="40" viewBox="0 0 200 200" fill="none">
+            <path d="M52 132 C30 112 34 72 62 60 C88 49 122 60 138 82 C154 104 158 130 140 142 C122 154 96 142 82 122 C70 104 74 84 92 76 C108 69 126 78 130 94" stroke="url(#logo-arta)" stroke-width="18" stroke-linecap="round"/>
+            <circle cx="132" cy="96" r="11" fill="#22d3ee"/>
+            <circle cx="132" cy="96" r="4" fill="#ffffff"/>
             <defs>
-              <linearGradient id="logo-grad" x1="0" y1="0" x2="28" y2="28">
-                <stop stop-color="#409eff"/>
-                <stop offset="1" stop-color="#6366f1"/>
+              <linearGradient id="logo-arta" x1="0" y1="0" x2="200" y2="200" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#4361ee"/>
+                <stop offset="0.5" stop-color="#8b5cf6"/>
+                <stop offset="1" stop-color="#22d3ee"/>
               </linearGradient>
             </defs>
           </svg>
         </span>
-        <span class="logo-text">AI Drawing</span>
+        <span class="logo-text">Arta</span>
       </router-link>
     </div>
 
@@ -49,7 +50,7 @@
                 </div>
               </div>
               <el-dropdown-item command="profile" class="dropdown-item">
-                <el-icon><User /></el-icon>个人中心
+                <el-icon><User /></el-icon>个人设置
               </el-dropdown-item>
               <el-dropdown-item command="my-work" class="dropdown-item">
                 <el-icon><Picture /></el-icon>我的作品
@@ -138,9 +139,9 @@ const handleCommand = (command) => {
     }
 
     .logo-text {
-      font-size: 18px;
+      font-size: 20px;
       font-weight: 700;
-      background: linear-gradient(135deg, #409eff, #6366f1);
+      background: linear-gradient(135deg, #4361ee, #6366f1, #22d3ee);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
       background-clip: text;

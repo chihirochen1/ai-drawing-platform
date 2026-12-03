@@ -27,7 +27,13 @@ const routes = [
         path: 'create',
         name: 'Create',
         component: () => import('@/views/CreateView.vue'),
-        meta: { title: 'AI创作' }
+        meta: { title: 'AI绘图' }
+      },
+      {
+        path: 'video-create',
+        name: 'VideoCreate',
+        component: () => import('@/views/VideoCreateView.vue'),
+        meta: { title: 'AI视频' }
       },
       {
         path: 'my-work',
@@ -39,7 +45,7 @@ const routes = [
         path: 'profile',
         name: 'Profile',
         component: () => import('@/views/ProfileView.vue'),
-        meta: { title: '个人中心' }
+        meta: { title: '个人设置' }
       },
       {
         path: 'ai-setting',
@@ -58,7 +64,7 @@ const router = createRouter({
 
 // 路由守卫 - 权限拦截
 router.beforeEach((to, from, next) => {
-  document.title = to.meta.title ? `${to.meta.title} - AI绘图平台` : 'AI绘图平台'
+  document.title = to.meta.title ? `${to.meta.title} - Arta` : 'Arta'
 
   const token = getItem('token')
   // noAuth标记的页面(登录页/广场)不需要登录

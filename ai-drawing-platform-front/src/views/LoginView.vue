@@ -8,9 +8,25 @@
       <div class="login-card-inner">
         <!-- Logo / 头部 -->
         <div class="login-header">
-          <h1>Welcome !</h1>
+          <h1 class="welcome-title">
+            <svg class="title-logo" viewBox="0 0 200 200" fill="none">
+              <path d="M52 132 C30 112 34 72 62 60 C88 49 122 60 138 82 C154 104 158 130 140 142 C122 154 96 142 82 122 C70 104 74 84 92 76 C108 69 126 78 130 94" stroke="url(#title-logo-arta)" stroke-width="18" stroke-linecap="round"/>
+              <circle cx="132" cy="96" r="11" fill="#22d3ee"/>
+              <circle cx="132" cy="96" r="4" fill="#ffffff"/>
+              <defs>
+                <linearGradient id="title-logo-arta" x1="0" y1="0" x2="200" y2="200" gradientUnits="userSpaceOnUse">
+                  <stop offset="0" stop-color="#4361ee"/>
+                  <stop offset="0.5" stop-color="#8b5cf6"/>
+                  <stop offset="1" stop-color="#22d3ee"/>
+                </linearGradient>
+              </defs>
+            </svg>
+            <span class="welcome-word">Welcome to</span>
+            <span class="brand-arta">Arta</span>
+            <span class="welcome-word">!</span>
+          </h1>
           <!-- 注册页不显示副标题，用空段落保持标题与 Tab 的间距稳定 -->
-          <p>{{ activeTab === 'login' ? '请登录以继续使用 AI Drawing' : '' }}</p>
+          <p>{{ activeTab === 'login' ? '请登录以继续使用 Arta' : '' }}</p>
         </div>
 
         <!-- 登录/注册标签切换 -->
@@ -89,6 +105,12 @@
                 </span>
                 <span v-else>登 录</span>
               </button>
+
+              <!-- 切换到注册 -->
+              <div class="form-switch">
+                <span class="switch-tip">没有账号？</span>
+                <a class="switch-link" @click="activeTab = 'register'">立即注册</a>
+              </div>
             </form>
           </el-tab-pane>
 
@@ -243,6 +265,12 @@
                 </span>
                 <span v-else>注 册</span>
               </button>
+
+              <!-- 切换到登录 -->
+              <div class="form-switch">
+                <span class="switch-tip">已有账号？</span>
+                <a class="switch-link" @click="activeTab = 'login'">立即登录</a>
+              </div>
             </form>
           </el-tab-pane>
         </el-tabs>
@@ -282,13 +310,13 @@
 
     <!-- 底部版权 -->
     <div class="login-footer">
-      <span>AI Drawing Platform © 2026</span>
+      <span>Arta © 2026</span>
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref, reactive, onMounted, onUnmounted, nextTick, watch } from 'vue'
+import { ref, reactive, computed, onMounted, onUnmounted, nextTick, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useUserStore } from '@/stores/user'
 import { sendRegisterCode, resetPassword } from '@/api/auth'
@@ -355,34 +383,199 @@ const particleCanvas = ref(null)
 let animationId = null
 let particles = []
 let ctx = null
+let canvasW = 0
+let canvasH = 0
+let lastTime = 0
+let resizeTimer = null
+let currentHue = 232
+const pointer = { x: -9999, y: -9999, active: false }
+
+// 粒子色相跟随主题：登录蓝紫 / 注册科技紫
+const particleHue = computed(() => (activeTab.value === 'register' ? 262 : 232))
 
 class Particle {
-  constructor(canvas) {
-    this.x = Math.random() * canvas.width
-    this.y = Math.random() * canvas.height
-    this.size = Math.random() * 3 + 1
-    this.speedX = (Math.random() - 0.5) * 0.5
-    this.speedY = (Math.random() - 0.5) * 0.5
-    const alpha = Math.random() * 0.15 + 0.03
-    const hue = Math.random() > 0.5 ? 230 : 250
-    this.color = `hsla(${hue}, 80%, 50%, ${alpha})`
-    this.canvas = canvas
+  constructor(w, h) {
+    this.reset(w, h, true)
   }
 
-  update() {
-    this.x += this.speedX
-    this.y += this.speedY
-    if (this.x > this.canvas.width) this.x = 0
-    else if (this.x < 0) this.x = this.canvas.width
-    if (this.y > this.canvas.height) this.y = 0
-    else if (this.y < 0) this.y = this.canvas.height
+  reset(w, h, anywhere = false) {
+    this.depth = Math.random() * 0.8 + 0.2            // 视差深度：影响大小、速度与透明度
+    this.isLarge = Math.random() < 0.14               // 少量大粒子带柔光晕
+    this.size = 1.2 + this.depth * 3.4 + (this.isLarge ? 1.8 : 0)
+    this.x = Math.random() * w
+    this.y = anywhere ? Math.random() * h : h + this.size * 2
+    const angle = Math.random() * Math.PI * 2
+    const speed = 0.1 + this.depth * 0.22
+    this.baseVx = Math.cos(angle) * speed
+    this.baseVy = Math.sin(angle) * speed - 0.06      // 整体略微上浮
+    this.vx = this.baseVx
+    this.vy = this.baseVy
+    this.baseAlpha = 0.12 + this.depth * 0.26
+    // 每个粒子在主题色相上独立偏移，形成蓝-青-紫（或绿-青）的多彩层次
+    this.hueOffset = (Math.random() - 0.45) * 78
+    this.saturation = 70 + Math.random() * 25
+    this.lightness = 58 + Math.random() * 12
+    this.twinkle = Math.random() * Math.PI * 2
   }
 
-  draw(ctx) {
-    ctx.fillStyle = this.color
+  update(dt, w, h) {
+    // 速度平滑回归基准值，避免鼠标吸引造成速度累积
+    this.vx += (this.baseVx - this.vx) * 0.03 * dt
+    this.vy += (this.baseVy - this.vy) * 0.03 * dt
+
+    // 鼠标附近的粒子被轻轻吸引
+    if (pointer.active) {
+      const dx = pointer.x - this.x
+      const dy = pointer.y - this.y
+      const dist2 = dx * dx + dy * dy
+      if (dist2 < 150 * 150 && dist2 > 1) {
+        const dist = Math.sqrt(dist2)
+        const pull = (1 - dist / 150) * 0.0025 * this.depth * dt
+        this.vx += (dx / dist) * pull
+        this.vy += (dy / dist) * pull
+      }
+    }
+
+    // 限制最大速度，防止拖影
+    const speed = Math.hypot(this.vx, this.vy)
+    if (speed > 0.9) {
+      this.vx = (this.vx / speed) * 0.9
+      this.vy = (this.vy / speed) * 0.9
+    }
+
+    this.x += this.vx * dt
+    this.y += this.vy * dt
+    this.twinkle += 0.02 * dt
+
+    // 越界回绕，保持粒子数量恒定
+    if (this.x < -20) this.x = w + 20
+    else if (this.x > w + 20) this.x = -20
+    if (this.y < -20) this.y = h + 20
+    else if (this.y > h + 20) this.y = -20
+  }
+
+  draw(ctx, hue) {
+    const alpha = this.baseAlpha * (0.75 + 0.25 * Math.sin(this.twinkle))
+    const h = hue + this.hueOffset
+    // 大粒子先画一层柔光晕
+    if (this.isLarge) {
+      ctx.fillStyle = `hsla(${h}, ${this.saturation}%, ${this.lightness}%, ${alpha * 0.16})`
+      ctx.beginPath()
+      ctx.arc(this.x, this.y, this.size * 2.6, 0, Math.PI * 2)
+      ctx.fill()
+    }
+    ctx.fillStyle = `hsla(${h}, ${this.saturation}%, ${this.lightness}%, ${alpha})`
     ctx.beginPath()
     ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2)
     ctx.fill()
+  }
+}
+
+// 邻近粒子之间绘制淡连线，形成网络感
+const drawLinks = (hue) => {
+  const maxDist = 130
+  const maxDist2 = maxDist * maxDist
+  for (let i = 0; i < particles.length; i++) {
+    const a = particles[i]
+    for (let j = i + 1; j < particles.length; j++) {
+      const b = particles[j]
+      const dx = a.x - b.x
+      const dy = a.y - b.y
+      const dist2 = dx * dx + dy * dy
+      if (dist2 < maxDist2) {
+        const alpha = (1 - Math.sqrt(dist2) / maxDist) * 0.1
+        ctx.strokeStyle = `hsla(${hue + a.hueOffset}, ${a.saturation}%, ${a.lightness}%, ${alpha})`
+        ctx.lineWidth = 0.6
+        ctx.beginPath()
+        ctx.moveTo(a.x, a.y)
+        ctx.lineTo(b.x, b.y)
+        ctx.stroke()
+      }
+    }
+  }
+}
+
+// 鼠标与附近粒子的连线
+const drawPointerLinks = (hue) => {
+  if (!pointer.active) return
+  const maxDist = 170
+  for (const p of particles) {
+    const dx = p.x - pointer.x
+    const dy = p.y - pointer.y
+    const dist2 = dx * dx + dy * dy
+    if (dist2 < maxDist * maxDist) {
+      const alpha = (1 - Math.sqrt(dist2) / maxDist) * 0.22
+      ctx.strokeStyle = `hsla(${hue + p.hueOffset}, ${p.saturation}%, ${p.lightness}%, ${alpha})`
+      ctx.lineWidth = 0.8
+      ctx.beginPath()
+      ctx.moveTo(pointer.x, pointer.y)
+      ctx.lineTo(p.x, p.y)
+      ctx.stroke()
+    }
+  }
+}
+
+const animate = (now) => {
+  if (!ctx) return
+  // 帧率无关：归一化到 60fps，并限制单帧步长，防止切回标签页时跳变
+  const dt = lastTime ? Math.min((now - lastTime) / 16.67, 3) : 1
+  lastTime = now
+
+  // 主题色平滑过渡
+  currentHue += (particleHue.value - currentHue) * 0.05 * dt
+
+  ctx.clearRect(0, 0, canvasW, canvasH)
+  for (const p of particles) p.update(dt, canvasW, canvasH)
+  drawLinks(currentHue)
+  drawPointerLinks(currentHue)
+  for (const p of particles) p.draw(ctx, currentHue)
+
+  animationId = requestAnimationFrame(animate)
+}
+
+const resizeCanvas = () => {
+  const canvas = particleCanvas.value
+  if (!canvas || !ctx) return
+  const dpr = Math.min(window.devicePixelRatio || 1, 2)
+  canvasW = window.innerWidth
+  canvasH = window.innerHeight
+  canvas.width = canvasW * dpr
+  canvas.height = canvasH * dpr
+  canvas.style.width = `${canvasW}px`
+  canvas.style.height = `${canvasH}px`
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+
+  // 按面积重算粒子数量，避免窗口变化后密度失衡
+  const count = Math.min(90, Math.max(24, Math.floor((canvasW * canvasH) / 18000)))
+  if (particles.length < count) {
+    particles.push(...Array.from({ length: count - particles.length }, () => new Particle(canvasW, canvasH)))
+  } else if (particles.length > count) {
+    particles.length = count
+  }
+}
+
+const onResize = () => {
+  clearTimeout(resizeTimer)
+  resizeTimer = setTimeout(resizeCanvas, 150)
+}
+
+const onPointerMove = (e) => {
+  pointer.x = e.clientX
+  pointer.y = e.clientY
+  pointer.active = true
+}
+
+const onPointerLeave = () => {
+  pointer.active = false
+}
+
+const onVisibilityChange = () => {
+  if (document.hidden) {
+    if (animationId) cancelAnimationFrame(animationId)
+    animationId = null
+  } else if (!animationId && ctx) {
+    lastTime = 0
+    animationId = requestAnimationFrame(animate)
   }
 }
 
@@ -391,35 +584,25 @@ const initParticles = () => {
   if (!canvas) return
   ctx = canvas.getContext('2d')
   resizeCanvas()
-  window.addEventListener('resize', resizeCanvas)
-
-  const particleCount = Math.min(100, Math.floor((canvas.width * canvas.height) / 15000))
-  particles = Array.from({ length: particleCount }, () => new Particle(canvas))
-
-  const animate = () => {
-    if (!ctx) return
-    ctx.clearRect(0, 0, canvas.width, canvas.height)
-    for (const p of particles) {
-      p.update()
-      p.draw(ctx)
-    }
-    animationId = requestAnimationFrame(animate)
-  }
-  animate()
-}
-
-const resizeCanvas = () => {
-  const canvas = particleCanvas.value
-  if (!canvas) return
-  canvas.width = window.innerWidth
-  canvas.height = window.innerHeight
+  window.addEventListener('resize', onResize)
+  window.addEventListener('pointermove', onPointerMove, { passive: true })
+  document.addEventListener('pointerleave', onPointerLeave)
+  document.addEventListener('visibilitychange', onVisibilityChange)
+  lastTime = 0
+  animationId = requestAnimationFrame(animate)
 }
 
 const destroyParticles = () => {
   if (animationId) cancelAnimationFrame(animationId)
-  window.removeEventListener('resize', resizeCanvas)
+  animationId = null
+  clearTimeout(resizeTimer)
+  window.removeEventListener('resize', onResize)
+  window.removeEventListener('pointermove', onPointerMove)
+  document.removeEventListener('pointerleave', onPointerLeave)
+  document.removeEventListener('visibilitychange', onVisibilityChange)
   particles = []
   ctx = null
+  pointer.active = false
 }
 
 // ===== 表单校验 =====
@@ -635,19 +818,31 @@ onUnmounted(() => {
 
 // ===== 卡片 =====
 .login-card {
-  // 主题色变量：注册面板切换为绿色系，其余保持默认紫色
+  // 主题色变量：注册面板切换为科技紫，其余保持默认蓝色
   --ui-primary: #{$primary-color};
   --ui-accent: #{$accent-color};
   --ui-primary-dark: #{$primary-dark};
   --ui-glow: 67, 97, 238;
   --el-color-primary: #{$primary-color};
+  // 标题渐变：登录态蓝紫
+  --title-word-from: #{$primary-color};
+  --title-word-to: #{$accent-color};
+  --title-brand-from: #727af1;
+  --title-brand-mid: #8c9bff;
+  --title-brand-to: #5092ef;
 
   &.register-mode {
-    --ui-primary: #{$success-color};
-    --ui-accent: #34d399;
-    --ui-primary-dark: #059669;
-    --ui-glow: 16, 185, 129;
-    --el-color-primary: #{$success-color};
+    --ui-primary: #8b5cf6;
+    --ui-accent: #a78bfa;
+    --ui-primary-dark: #6d28d9;
+    --ui-glow: 139, 92, 246;
+    --el-color-primary: #8b5cf6;
+    // 注册态标题科技紫
+    --title-word-from: #8b5cf6;
+    --title-word-to: #6d28d9;
+    --title-brand-from: #a78bfa;
+    --title-brand-mid: #c4b5fd;
+    --title-brand-to: #8b5cf6;
   }
 
   width: 460px;
@@ -687,6 +882,16 @@ onUnmounted(() => {
   }
 }
 
+// 品牌字标渐变流动（注册态 Arta）
+@keyframes brandGradientFlow {
+  0% {
+    background-position: 0% 50%;
+  }
+  100% {
+    background-position: 200% 50%;
+  }
+}
+
 .login-card-inner {
   animation: fadeSlideUp 0.5s 0.15s both;
 }
@@ -697,13 +902,39 @@ onUnmounted(() => {
   margin-bottom: 12px;
 
   h1 {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
     font-size: 30px;
     font-weight: 700;
-    background: linear-gradient(135deg, var(--ui-primary), var(--ui-accent));
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
     letter-spacing: -0.5px;
+
+    // Welcome 前的品牌 logo
+    .title-logo {
+      width: 40px;
+      height: 40px;
+      flex-shrink: 0;
+    }
+
+    // Welcome to / ! —— 登录蓝紫 / 注册科技紫
+    .welcome-word {
+      background: linear-gradient(135deg, var(--title-word-from), var(--title-word-to));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    // Arta 字标 —— 流动渐变（登录蓝紫 / 注册科技紫，首尾同色无缝循环）
+    .brand-arta {
+      font-weight: 800;
+      background: linear-gradient(90deg, var(--title-brand-from), var(--title-brand-mid), var(--title-brand-to), var(--title-brand-from));
+      background-size: 200% auto;
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      animation: brandGradientFlow 3.5s linear infinite;
+    }
   }
 
   p {
@@ -732,6 +963,16 @@ onUnmounted(() => {
 
   :deep(.el-tabs__item.is-active) {
     color: var(--ui-primary) !important;
+  }
+
+  // 未激活 tab 悬停时显示各自主题色（覆盖全局 hover 的蓝色）
+  // 用 id 精确定位，避免 active-bar 干扰 nth-child 排序
+  :deep(#tab-login:not(.is-active):hover) {
+    color: $primary-color !important;
+  }
+
+  :deep(#tab-register:not(.is-active):hover) {
+    color: #8b5cf6 !important;
   }
 }
 
@@ -966,11 +1207,36 @@ onUnmounted(() => {
 }
 
 .register-btn {
-  background: linear-gradient(135deg, $success-color, #34d399);
-  box-shadow: 0 4px 16px rgba(16, 185, 129, 0.25);
+  background: linear-gradient(135deg, #a78bfa, #6d28d9);
+  box-shadow: 0 4px 16px rgba(139, 92, 246, 0.25);
 
   &:hover:not(:disabled) {
-    box-shadow: 0 6px 24px rgba(16, 185, 129, 0.35);
+    box-shadow: 0 6px 24px rgba(139, 92, 246, 0.35);
+  }
+}
+
+// ===== 登录 / 注册互跳入口 =====
+.form-switch {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  margin-top: 16px;
+  font-size: $font-size-sm;
+}
+
+.switch-tip {
+  color: $text-secondary;
+}
+
+.switch-link {
+  color: var(--ui-primary);
+  cursor: pointer;
+  transition: color 0.15s;
+
+  &:hover {
+    color: var(--ui-primary-dark);
+    text-decoration: underline;
   }
 }
 

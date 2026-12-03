@@ -9,12 +9,22 @@
 
         <!-- 正向提示词 -->
         <div class="param-group">
-          <label>正向提示词 <span class="required">*</span></label>
+          <div class="label-row">
+            <label>正向提示词 <span class="required">*</span></label>
+            <el-button
+              link
+              type="primary"
+              size="small"
+              :icon="MagicStick"
+              :loading="optimizingPrompt"
+              @click="handleOptimizePrompt"
+            >优化提示词</el-button>
+          </div>
           <el-input
             v-model="positivePrompt"
             type="textarea"
             :rows="4"
-            placeholder="描述你想要生成的画面内容，例如：a beautiful sunset over the ocean, golden light, photorealistic, 8k"
+            placeholder="描述你想要生成的画面内容，例如：海边日落、金色光线、写实风格、高清画质"
             maxlength="700"
             show-word-limit
           />
@@ -27,7 +37,7 @@
             v-model="negativePrompt"
             type="textarea"
             :rows="2"
-            placeholder="描述你不想出现的内容，例如：blurry, low quality, ugly, distorted"
+            placeholder="描述你不想出现的内容，例如：模糊、低画质、杂乱、人物变形"
             maxlength="500"
             show-word-limit
           />
@@ -203,10 +213,11 @@ import { ref, onMounted, onUnmounted, onDeactivated, onActivated } from 'vue'
 import { useRoute } from 'vue-router'
 import { useAiSettingsStore } from '@/stores/aiSettings'
 import { generateImage, getTaskStatus, getWorkDetail, createWork, updateWork } from '@/api/works'
+import { optimizePrompt } from '@/api/prompt'
 import { ElMessage } from 'element-plus'
 import {
   Setting, Picture, Cpu, FolderAdd,
-  Promotion, ZoomIn, Plus, RefreshLeft
+  Promotion, ZoomIn, Plus, RefreshLeft, MagicStick
 } from '@element-plus/icons-vue'
 import LoadingSpinner from '@/components/LoadingSpinner.vue'
 import ImagePreview from '@/components/ImagePreview.vue'
@@ -217,6 +228,7 @@ const aiStore = useAiSettingsStore()
 // 注意：GPT Image 2 不使用 steps/strength，生成速度主要受图片尺寸影响
 const positivePrompt = ref('')
 const negativePrompt = ref('')
+const optimizingPrompt = ref(false)
 const style = ref('插画')
 const width = ref(512)   // 小尺寸生成更快，512x512 约 20-40s
 const height = ref(512)
@@ -297,6 +309,31 @@ onMounted(async () => {
     console.log('GPT Image 2 模型：steps/strength 参数将被忽略，生成速度由图片尺寸决定')
   }
 })
+
+// 优化提示词（调用 AI 接口，成功后回填）
+const handleOptimizePrompt = async () => {
+  if (!positivePrompt.value.trim()) {
+    ElMessage.warning('请先填写正向提示词')
+    return
+  }
+  optimizingPrompt.value = true
+  try {
+    const res = await optimizePrompt(positivePrompt.value)
+    const optimized = res.data?.optimizedPrompt
+    if (optimized) {
+      positivePrompt.value = optimized
+      ElMessage.success('提示词已优化')
+    } else {
+      ElMessage.warning('优化结果为空，请稍后重试')
+    }
+  } catch (error) {
+    if (!error.response || error.response.status === 404) {
+      ElMessage.warning('提示词优化服务正在接入中，敬请期待')
+    }
+  } finally {
+    optimizingPrompt.value = false
+  }
+}
 
 // 应用风格模板
 const applyTemplate = (tpl) => {
@@ -562,6 +599,17 @@ const handlePublish = async () => {
 
 .param-group {
   margin-bottom: $spacing-md;
+
+  .label-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+
+    label {
+      margin-bottom: 0;
+    }
+  }
 
   label {
     display: block;

@@ -26,11 +26,28 @@
             <el-icon :size="20"><EditPen /></el-icon>
             <template #title>
               <div class="menu-item-content">
-                <span class="menu-label">AI 创作</span>
+                <span class="menu-label">AI 绘图</span>
                 <el-tag v-if="!layoutStore.sidebarCollapsed" size="small" type="danger" effect="dark" class="hot-tag">HOT</el-tag>
               </div>
             </template>
           </el-menu-item>
+
+          <el-menu-item index="/video-create">
+            <el-icon :size="20"><VideoCamera /></el-icon>
+            <template #title>
+              <div class="menu-item-content">
+                <span class="menu-label">AI视频</span>
+                <el-tag v-if="!layoutStore.sidebarCollapsed" size="small" type="danger" effect="dark" class="hot-tag">HOT</el-tag>
+              </div>
+            </template>
+          </el-menu-item>
+
+        </template>
+
+        <template v-if="userStore.isLoggedIn">
+          <div class="menu-divider" :class="{ collapsed: layoutStore.sidebarCollapsed }">
+            <span>个人中心</span>
+          </div>
 
           <el-menu-item index="/my-work">
             <el-icon :size="20"><PictureFilled /></el-icon>
@@ -45,7 +62,7 @@
             <el-icon :size="20"><UserFilled /></el-icon>
             <template #title>
               <div class="menu-item-content">
-                <span class="menu-label">个人中心</span>
+                <span class="menu-label">个人设置</span>
               </div>
             </template>
           </el-menu-item>
@@ -81,7 +98,7 @@ import { useRoute } from 'vue-router'
 import { useUserStore } from '@/stores/user'
 import { useLayoutStore } from '@/stores/layout'
 import {
-  Compass, EditPen, PictureFilled, UserFilled, Setting,
+  Compass, EditPen, VideoCamera, PictureFilled, UserFilled, Setting,
   Fold, Expand
 } from '@element-plus/icons-vue'
 

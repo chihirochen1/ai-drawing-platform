@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+  <defs>
+    <linearGradient id="arta" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4361ee"/>
+      <stop offset="0.5" stop-color="#8b5cf6"/>
+      <stop offset="1" stop-color="#22d3ee"/>
+    </linearGradient>
+  </defs>
+  <path d="M52 132 C30 112 34 72 62 60 C88 49 122 60 138 82 C154 104 158 130 140 142 C122 154 96 142 82 122 C70 104 74 84 92 76 C108 69 126 78 130 94" fill="none" stroke="url(#arta)" stroke-width="16" stroke-linecap="round"/>
+  <circle cx="132" cy="96" r="10" fill="#22d3ee"/>
+  <circle cx="132" cy="96" r="4" fill="#ffffff"/>
+</svg>

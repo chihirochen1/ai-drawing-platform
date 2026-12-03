@@ -1,7 +1,7 @@
 <template>
   <div class="page-container profile-page">
     <div class="page-header">
-      <h2>个人中心</h2>
+      <h2>个人设置</h2>
       <p class="page-desc">管理你的账号信息</p>
     </div>
 

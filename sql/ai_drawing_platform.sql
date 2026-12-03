@@ -41,9 +41,9 @@ CREATE TABLE `t_style_template` (
 --
 
 INSERT INTO `t_style_template` (`id`, `user_id`, `name`, `prompt`, `negative_prompt`, `style`) VALUES
-('1781227254554', 'a83f19bb-dc46-4c9a-8e0e-fdd7d8072746', '写实人像', 'masterpiece, best quality, photorealistic portrait, soft natural lighting', 'cartoon, anime, 3d render', '写实'),
-('1781227254624', 'a83f19bb-dc46-4c9a-8e0e-fdd7d8072746', '国风水墨', 'traditional Chinese ink wash painting, misty mountains, flowing water, bamboo grove, pine trees', 'oil painting, western style, photorealistic', '国风'),
-('1781227254697', 'a83f19bb-dc46-4c9a-8e0e-fdd7d8072746', '科幻概念', 'futuristic cyberpunk cityscape, neon lights, flying vehicles, rain-soaked streets, cinematic, Blade Runner aesthetic, 8k', 'daylight, rural, nature, medieval, low quality', '科幻');
+('1781227254554', 'a83f19bb-dc46-4c9a-8e0e-fdd7d8072746', '写实人像', '杰作、最高画质、写实人像、柔和自然光、细节丰富', '卡通、动漫、3D渲染、失真', '写实'),
+('1781227254624', 'a83f19bb-dc46-4c9a-8e0e-fdd7d8072746', '国风水墨', '中国传统水墨画、云雾山峦、流水、竹林、松树、意境悠远', '油画、西式风格、写实照片、鲜艳色彩', '国风'),
+('1781227254697', 'a83f19bb-dc46-4c9a-8e0e-fdd7d8072746', '科幻概念', '未来赛博朋克城市景观、霓虹灯光、飞行汽车、雨夜街道、电影质感、高清画质', '白昼、乡村、自然、中世纪、低画质', '科幻');
 
 -- --------------------------------------------------------
 

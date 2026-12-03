@@ -1,7 +1,7 @@
 <template>
   <div class="page-container ai-setting-page">
     <div class="page-header">
-      <h2>AI绘图全局设置</h2>
+      <h2>Arta 全局设置</h2>
       <p class="page-desc">配置API接口、默认参数和风格模板</p>
     </div>
 
